@@ -12,7 +12,7 @@ import { z } from 'zod';
 import { Seo } from "@/components/seo/Seo";
 
 const authSchema = z.object({
-  email: z.string().email('Invalid email address'),
+  email: z.email('Invalid email address'),
   password: z.string().min(6, 'Password must be at least 6 characters'),
   displayName: z.string().min(2, 'Name must be at least 2 characters').optional(),
 });
@@ -41,13 +41,10 @@ const AuthPage: React.FC = () => {
       return;
     }
 
-    try {
-      authSchema.parse({ email, password, displayName });
-    } catch (err) {
-      if (err instanceof z.ZodError) {
-        toast.error(err.errors[0].message);
-        return;
-      }
+    const validation = authSchema.safeParse({ email, password, displayName });
+    if (!validation.success) {
+      toast.error(validation.error.issues[0]?.message ?? 'Check your details and try again.');
+      return;
     }
     
     setLoading(true);
@@ -68,13 +65,10 @@ const AuthPage: React.FC = () => {
 
   const handleSignIn = async (e: React.FormEvent) => {
     e.preventDefault();
-    try {
-      authSchema.parse({ email, password });
-    } catch (err) {
-      if (err instanceof z.ZodError) {
-        toast.error(err.errors[0].message);
-        return;
-      }
+    const validation = authSchema.safeParse({ email, password });
+    if (!validation.success) {
+      toast.error(validation.error.issues[0]?.message ?? 'Check your details and try again.');
+      return;
     }
 
     setLoading(true);
