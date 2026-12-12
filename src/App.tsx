@@ -12,6 +12,7 @@ import React, { Suspense } from "react";
 import Index from "./pages/Index";
 import AuthPage from "./pages/AuthPage";
 import NotFound from "./pages/NotFound";
+import { techSprintEnabled } from "./lib/techSprint";
 
 // Lazy-load heavy pages to reduce initial bundle
 const Dashboard = React.lazy(() => import("./pages/Dashboard"));
@@ -32,6 +33,7 @@ const AvatarPage = React.lazy(() => import("./pages/AvatarPage"));
 const InstallApp = React.lazy(() => import("./pages/InstallApp"));
 const LearningPath = React.lazy(() => import("./pages/LearningPath"));
 const AIBuilderStudio = React.lazy(() => import("./pages/AIBuilderStudio"));
+const TechSprint = React.lazy(() => import("./pages/TechSprint"));
 
 const queryClient = new QueryClient();
 
@@ -61,6 +63,7 @@ const App = () => (
                   <Route path="/" element={<Index />} />
                   <Route path="/auth" element={<AuthPage />} />
                   <Route path="/pricing" element={<Pricing />} />
+                  <Route path="/tech-sprint" element={techSprintEnabled(import.meta.env.VITE_TECH_SPRINT_ENABLED, window.location.hostname, window.location.search) ? <TechSprint /> : <NotFound />} />
                   <Route path="/dashboard" element={<ProtectedRoute><Dashboard /></ProtectedRoute>} />
                   <Route path="/path" element={<ProtectedRoute><LearningPath /></ProtectedRoute>} />
                   <Route path="/game/:gameId" element={<ProtectedRoute><GamePage /></ProtectedRoute>} />
@@ -82,7 +85,7 @@ const App = () => (
                 </Routes>
               </Suspense>
               {/* Global AI Tutor Button */}
-              <TutorFloatingButton />
+              {window.location.pathname !== "/tech-sprint" && <TutorFloatingButton />}
             </BrowserRouter>
           </TooltipProvider>
         </AchievementProvider>
