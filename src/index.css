@@ -578,3 +578,34 @@
     background: linear-gradient(90deg, transparent, hsl(var(--primary)), transparent);
   }
 }
+
+@layer components {
+  .console-lab { background-image: radial-gradient(ellipse at 80% 0%, hsl(var(--accent) / .12), transparent 55%); }
+  .console-shell { @apply rounded-2xl border border-primary/20 overflow-hidden; background: hsl(var(--card)); box-shadow: 0 20px 80px hsl(var(--background) / .7), 0 0 50px hsl(var(--primary) / .06); }
+  .console-shell-header { @apply p-5 sm:p-8; background: linear-gradient(120deg, hsl(var(--primary) / .09), transparent 65%); border-bottom: 1px solid hsl(var(--primary) / .15); }
+  .console-eyebrow { @apply flex items-center gap-2 text-primary text-xs font-mono tracking-widest; }
+  .console-options { @apply flex flex-wrap gap-4 px-5 sm:px-8 py-4 text-sm border-b border-border; }
+  .console-shell input[type="checkbox"] { @apply w-5 h-5 shrink-0 accent-primary; }
+  .console-briefing { @apply grid md:grid-cols-2 gap-8 p-5 sm:p-8; }
+  .console-goals { @apply p-5 rounded-xl bg-background/60 border border-border; }
+  .console-play { @apply p-3 sm:p-6; }
+  .relay-hud { @apply flex justify-between items-start gap-3; }
+  .relay-scene { @apply relative overflow-hidden rounded-xl border border-primary/25; aspect-ratio: 1.25; background: hsl(var(--background)); }
+  .relay-canvas { @apply absolute inset-0 w-full h-full; }
+  .relay-device { @apply absolute rounded-lg border border-primary/40 bg-background/90 text-foreground flex flex-col items-center justify-center px-1 py-1.5; width: 78px; min-height: 48px; transform: translateX(-50%); font-size: 11px; box-shadow: 0 4px 18px hsl(var(--background) / .8); touch-action: manipulation; transition: border-color .15s, box-shadow .15s; }
+  .relay-device small { @apply text-primary font-mono; font-size: 9px; letter-spacing: .06em; }
+  .relay-device:hover, .relay-selected { @apply border-accent; box-shadow: 0 0 20px hsl(var(--accent) / .28); }
+  .relay-powered { @apply border-success/70; }
+  .relay-status { @apply rounded-xl border p-4 text-sm leading-relaxed; min-height: 72px; }
+  .relay-flat { @apply grid grid-cols-2 gap-3 p-4; aspect-ratio: auto; }
+  .relay-flat-title { @apply col-span-2 text-sm text-primary space-y-2 pb-3; }
+  .relay-flat-title span { @apply block text-muted-foreground text-xs; }
+  .relay-flat .relay-device { @apply relative w-full text-sm p-3 text-left; transform: none; min-height: 84px; }
+  .relay-flat .relay-device small { @apply text-muted-foreground mt-2; font-family: inherit; font-size: 11px; letter-spacing: normal; }
+  .relay-pause { @apply absolute inset-0 z-10 flex items-center justify-center bg-background/90 text-primary font-bold; }
+  .relay-recap { @apply text-center py-8 px-2; }
+  .console-shell :focus-visible, .console-lab nav a:focus-visible { outline: 3px solid hsl(var(--primary)); outline-offset: 4px; }
+  .console-low *, .console-low *::before, .console-low *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
+  @media (min-width: 640px) { .relay-scene:not(.relay-flat) { aspect-ratio: 1.9; } .relay-device { width: 100px; font-size: 13px; } }
+  @media (prefers-reduced-motion: reduce) { .console-shell *, .console-shell *::before, .console-shell *::after { animation: none !important; transition: none !important; } }
+}

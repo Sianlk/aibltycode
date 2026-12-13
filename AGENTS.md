@@ -7,3 +7,5 @@
 - Catalog practice only uses validated quizzes from the resolved lesson and already-taught steps; exclude generic scaffolds and wrong-module lookups instead of fabricating content.
 - Keep optional catalog review storage separate from existing mastery and server progress; learners explicitly choose scheduling and may postpone or remove reviews.
 - Gate catalog previews to draft/local hosts and existing lesson enhancements behind a default-off flag or draft-tab switch; do not modify authentication to preview.
+- Keep console-game upgrades behind the private-host query/tab gate; preserve registered IDs and do not write account rewards in previews.
+- Keep Relay mission rules pure in src/lib/relayGame.ts and Canvas rendering decorative with equivalent DOM controls; pause hidden rendering and clean up frame requests and observers.

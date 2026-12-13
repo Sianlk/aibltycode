@@ -37,6 +37,8 @@ import ChatbotBuilderGame from "@/components/games/ChatbotBuilderGame";
 import { ArrowLeft, Trophy, Star, Zap } from "lucide-react";
 import { useAchievements } from "@/contexts/AchievementContext";
 import { useEffect } from "react";
+import GamePreview from "./GamePreview";
+import { currentConsolePreview } from "@/lib/relayGame";
 
 const gameComponents: Record<string, React.ComponentType> = {
   typing: CodeTypingGame,
@@ -115,13 +117,16 @@ export default function GamePage() {
 
   const GameComponent = gameId ? gameComponents[gameId] : null;
   const info = gameId ? gameInfo[gameId] : null;
+  const consoleEnabled = currentConsolePreview() && ["system-design", "number-systems", "debugging"].includes(gameId || "");
 
   // Unlock first game achievement
   useEffect(() => {
-    if (gameId) {
+    if (gameId && !consoleEnabled) {
       unlockAchievement('first_game');
     }
-  }, [gameId, unlockAchievement]);
+  }, [gameId, unlockAchievement, consoleEnabled]);
+
+  if (consoleEnabled) return <GamePreview />;
 
   if (!GameComponent || !info) {
     return (
