@@ -4,3 +4,6 @@
 - Tech Sprint is default-off; query-based previews work only on local development and numbered draft preview hosts, never the public host.
 - Store Tech Sprint practice and streak locally only, as explicitly requested; never connect its score to server-managed rewards.
 - Use Node-based Vitest tests for pure learning rules without adding test dependencies; check interface behaviour with the existing Python browser tooling.
+- Catalog practice only uses validated quizzes from the resolved lesson and already-taught steps; exclude generic scaffolds and wrong-module lookups instead of fabricating content.
+- Keep optional catalog review storage separate from existing mastery and server progress; learners explicitly choose scheduling and may postpone or remove reviews.
+- Gate catalog previews to draft/local hosts and existing lesson enhancements behind a default-off flag or draft-tab switch; do not modify authentication to preview.
