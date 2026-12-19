@@ -1,6 +1,7 @@
 // Original transfer problems for Review Today: the same idea as a mission, moved to
 // new made-up data and context. Fixed choices only; nothing here is stored as an answer.
 import type { Check, Slot } from "./practiceMissions";
+import { WINDOW_TRANSFER, type TypedTransfer } from "./practiceWindowMission";
 
 // [value, label, misconception]. The one option with no misconception is the right one.
 type Choice = [string, string, string?];
@@ -101,6 +102,10 @@ export const TRANSFERS: TransferVariant[] = [
 ];
 
 export const variantFor = (missionId: string) => TRANSFERS.find(item => item.missionId === missionId);
+// Typed transfers are written as a query against new made-up rows instead of chosen from options.
+export const TYPED_TRANSFERS: TypedTransfer[] = [WINDOW_TRANSFER];
+export const typedTransferFor = (missionId: string) => TYPED_TRANSFERS.find(item => item.missionId === missionId);
+export const hasTransfer = (missionId: string) => !!variantFor(missionId) || !!typedTransferFor(missionId);
 
 export function evaluateVariant(item: TransferVariant, answers: Record<string, string>): Check[] {
   if (item.questions.some(q => !q.choices.some(([value]) => value === answers[q.id]))) return [];

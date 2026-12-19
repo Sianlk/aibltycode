@@ -7,11 +7,12 @@ import { BackupPanel } from "@/components/practice/BackupPanel";
 import { GoalMaps } from "@/components/practice/GoalMaps";
 import { DataTable, SchemaTables, SlotVisual } from "@/components/practice/MissionVisuals";
 import { ReviewToday } from "@/components/practice/ReviewToday";
+import { WindowEditor, WindowWorked } from "@/components/practice/WindowSql";
 import { MEMORY_KEY, enrol, freshMemory, isDue, memorySummary, migrateMemory, restoreMemory, showDay, utcDay, type PracticeMemory } from "@/lib/practiceMemory";
-import { MAX_QUERY_LENGTH, runQuery, type QueryResult } from "@/lib/practiceSql";
+import { MAX_QUERY_LENGTH } from "@/lib/practiceSql";
 import {
   MISSIONS, PRACTICE_KEY, TRACKS, freshProgress, missionProgress, missionsFor, passed, recordAttempt, resetMission, restoreProgress,
-  revealHint, saveInput, solvedCount, type Check as MissionCheck, type Mission, type MissionInput, type PracticeProgress,
+  revealHint, saveInput, solvedCount, type Check as MissionCheck, type Mission, type MissionInput, type PracticeProgress, type SqlRun,
 } from "@/lib/practiceMissions";
 
 const focus = "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background";
@@ -24,7 +25,7 @@ function ready(mission: Mission, input: MissionInput) {
 function MissionPanel({ mission, progress, update }: { mission: Mission; progress: PracticeProgress; update: (next: PracticeProgress) => void }) {
   const state = missionProgress(progress, mission.id);
   const [checks, setChecks] = useState<MissionCheck[] | null>(null);
-  const [result, setResult] = useState<QueryResult | null>(null);
+  const [result, setResult] = useState<SqlRun | null>(null);
   const feedback = useRef<HTMLDivElement>(null);
   const heading = useRef<HTMLHeadingElement>(null);
   const first = useRef(true);
@@ -43,7 +44,7 @@ function MissionPanel({ mission, progress, update }: { mission: Mission; progres
   const change = (input: MissionInput) => { setChecks(null); setResult(null); update(saveInput(progress, mission, input)); };
   const submit = () => {
     const outcome = recordAttempt(progress, mission, state.input);
-    if (mission.kind === "sql") setResult(runQuery(mission.database, query));
+    if (mission.kind === "sql" && !mission.window) setResult(mission.run(query));
     update(outcome.progress);
     setChecks(outcome.checks);
   };
@@ -73,6 +74,10 @@ function MissionPanel({ mission, progress, update }: { mission: Mission; progres
               </div>
             </fieldset>
           ))}
+        </> : mission.window ? <>
+          <WindowWorked mission={mission} />
+          <SchemaTables database={mission.database} />
+          <WindowEditor id="sql-query" value={query} onChange={next => change({ query: next })} database={mission.database} preview />
         </> : <>
           <SchemaTables database={mission.database} />
           <div>
@@ -81,7 +86,7 @@ function MissionPanel({ mission, progress, update }: { mission: Mission; progres
             <p className="mt-1 text-xs text-foreground/70">Read-only practice data on this device. Supports SELECT, FROM, JOIN … ON, WHERE … AND, ORDER BY and LIMIT.</p>
           </div>
         </>}
-        <Button type="submit" disabled={!ready(mission, state.input)} className={`min-h-12 w-full ${focus}`}>{mission.kind === "sql" ? "Run query" : mission.id === "web-basket" ? "Run tests" : "Check my answer"}</Button>
+        <Button type="submit" disabled={!ready(mission, state.input)} className={`min-h-12 w-full ${focus}`}>{mission.kind === "sql" ? (mission.window ? "Check my query" : "Run query") : mission.id === "web-basket" ? "Run tests" : "Check my answer"}</Button>
       </form>
 
       {checks && (

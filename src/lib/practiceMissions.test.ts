@@ -19,10 +19,10 @@ const solutions: Record<string, Record<string, string>> = {
 const inputFor = (mission: Mission) => (mission.kind === "sql" ? { query: mission.solution } : { answers: solutions[mission.id] });
 
 describe("practice catalogue", () => {
-  it("has exactly two missions in each of the five tracks, with layered hints and a memory cue", () => {
+  it("has two missions in each of the five tracks plus the typed SQL progression, with layered hints and a memory cue", () => {
     expect(TRACKS.map(track => track.id)).toEqual(["web", "sql", "erd", "ops", "access"]);
-    for (const track of TRACKS) expect(missionsFor(track.id)).toHaveLength(2);
-    expect(new Set(MISSIONS.map(mission => mission.id)).size).toBe(10);
+    for (const track of TRACKS) expect(missionsFor(track.id)).toHaveLength(track.id === "sql" ? 3 : 2);
+    expect(new Set(MISSIONS.map(mission => mission.id)).size).toBe(11);
     expect(MISSIONS.slice(0, 6).map(mission => mission.id)).toEqual(["web-signup", "web-basket", "sql-overdue", "sql-join", "erd-library", "erd-normalise"]);
     for (const mission of MISSIONS) { expect(mission.hints.length).toBeGreaterThanOrEqual(3); expect(mission.cue).not.toBe(""); }
   });

@@ -2,7 +2,7 @@
 // local backup. Additive to the version 1 progress save, which this never rewrites.
 import { MISSIONS, PRACTICE_VERSION, restoreProgress, type PracticeProgress } from "./practiceMissions";
 import { GOAL_MAPS, goalAreas, type GoalMap } from "./practiceGoals";
-import { variantFor } from "./practiceTransfers";
+import { hasTransfer } from "./practiceTransfers";
 
 export const MEMORY_KEY = "aiblty.practice-memory.v1";
 export const MEMORY_VERSION = 1;
@@ -40,7 +40,7 @@ export function migrateMemory(memory: PracticeMemory, progress: PracticeProgress
 }
 export const isDue = (item: TopicMemory | undefined, today: string) => !!item && item.due <= today;
 // First review is a blank recall of the mission; reviews then alternate with its transfer problem when one exists.
-export const reviewKind = (item: TopicMemory, id: string): ReviewKind => (item.reviews % 2 === 1 && variantFor(id) ? "transfer" : "recall");
+export const reviewKind = (item: TopicMemory, id: string): ReviewKind => (item.reviews % 2 === 1 && hasTransfer(id) ? "transfer" : "recall");
 
 export function markAssisted(memory: PracticeMemory, id: string, today: string): PracticeMemory {
   const item = memory.topics[id];

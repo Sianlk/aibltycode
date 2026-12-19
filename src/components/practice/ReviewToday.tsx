@@ -6,7 +6,8 @@ import { SchemaTables, SlotVisual } from "@/components/practice/MissionVisuals";
 import { MAX_QUERY_LENGTH } from "@/lib/practiceSql";
 import { MISSIONS, evaluateMission, passed, type Check as MissionCheck, type Mission, type PracticeProgress, type Slot } from "@/lib/practiceMissions";
 import { GOAL_MAPS, INTERVALS, daysBetween, evidenceFor, goalCoverage, gradeReview, isDue, markAssisted, memorySummary, reviewKind, showDay, type Grade, type PracticeMemory, type ReviewKind } from "@/lib/practiceMemory";
-import { evaluateVariant, variantFor } from "@/lib/practiceTransfers";
+import { WindowEditor, WindowWorked } from "@/components/practice/WindowSql";
+import { evaluateVariant, typedTransferFor, variantFor } from "@/lib/practiceTransfers";
 
 const focus = "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background";
 const card = "rounded-2xl border border-border bg-card p-4";
@@ -30,6 +31,8 @@ function ReviewCard({ mission, memory, setMemory, today }: Omit<Props, "progress
   const [grade, setGrade] = useState<Grade | null>(null);
   const [firstPassed, setFirstPassed] = useState(false);
   const [cue, setCue] = useState(start?.assisted ?? false);
+  const [worked, setWorked] = useState(false);
+  const [helpNote, setHelpNote] = useState("");
   const feedback = useRef<HTMLDivElement>(null);
   const heading = useRef<HTMLHeadingElement>(null);
   useEffect(() => { heading.current?.focus(); }, []);
@@ -45,9 +48,15 @@ function ReviewCard({ mission, memory, setMemory, today }: Omit<Props, "progress
 
   const kind: ReviewKind = start.kind;
   const transfer = kind === "transfer" ? variantFor(mission.id) : undefined;
+  // A typed transfer is a fresh query against new made-up rows; a typed mission also counts copy and paste as help.
+  const typed = kind === "transfer" ? typedTransferFor(mission.id) : undefined;
+  const fresh = typed ?? transfer;
+  const typedEditor = mission.kind === "sql" && !!mission.window;
+  const database = typed ? typed.database : mission.kind === "sql" ? mission.database : null;
+  const assist = (message: string) => { if (grade) return; setHelpNote(message); setMemory(markAssisted(memory, mission.id, today)); };
   const slots: Slot[] | null = transfer ? transfer.slots : mission.kind === "slots" ? mission.slots : null;
   const ready = slots ? slots.every(slot => answers[slot.id]) : !!query.trim();
-  const evaluate = () => (transfer ? evaluateVariant(transfer, answers) : evaluateMission(mission, slots ? { answers } : { query }));
+  const evaluate = () => (typed ? typed.evaluate(query) : transfer ? evaluateVariant(transfer, answers) : evaluateMission(mission, slots ? { answers } : { query }));
   const submit = () => {
     const result = evaluate();
     // Only the first submission is graded; the schedule ignores every later one.
@@ -56,16 +65,16 @@ function ReviewCard({ mission, memory, setMemory, today }: Omit<Props, "progress
   };
   const change = (next: Record<string, string>) => { setAnswers(next); setChecks(null); };
   const success = !!checks && passed(checks);
-  const assisted = cue || start.assisted;
+  const assisted = cue || worked || !!helpNote || start.assisted;
   const back = grade?.nextDue ?? item.due;
 
   return (
     <section aria-labelledby="review-heading" className="rounded-3xl border border-primary/30 bg-card p-4 shadow-lg sm:p-8">
-      <p className="mb-2 text-sm font-bold text-primary">{transfer ? "Fresh problem · apply the idea somewhere new" : "Recall · from memory, your saved answer stays hidden"}</p>
-      <h2 id="review-heading" ref={heading} tabIndex={-1} className={`rounded text-2xl font-bold ${focus}`}>{transfer ? transfer.title : mission.title}</h2>
-      <p className="mt-3 leading-relaxed text-foreground/80">{transfer ? transfer.scenario : mission.brief}</p>
-      <p className="mt-3 rounded-xl border border-border bg-background p-3 text-sm leading-relaxed"><strong>Goal: </strong>{transfer ? transfer.goal : mission.goal}</p>
-      {!grade && <p className="mt-3 text-sm text-foreground/80">Your first check is the one that counts. {assisted ? "A hint has been opened, so this review counts as assisted and comes back tomorrow." : "Opening the hint makes it count as assisted."}</p>}
+      <p className="mb-2 text-sm font-bold text-primary">{fresh ? "Fresh problem · apply the idea somewhere new" : "Recall · from memory, your saved answer stays hidden"}</p>
+      <h2 id="review-heading" ref={heading} tabIndex={-1} className={`rounded text-2xl font-bold ${focus}`}>{fresh ? fresh.title : mission.title}</h2>
+      <p className="mt-3 leading-relaxed text-foreground/80">{fresh ? fresh.scenario : mission.brief}</p>
+      <p className="mt-3 rounded-xl border border-border bg-background p-3 text-sm leading-relaxed"><strong>Goal: </strong>{fresh ? fresh.goal : mission.goal}</p>
+      {!grade && <p className="mt-3 text-sm text-foreground/80">Your first check is the one that counts. {typedEditor ? (assisted ? "Help has been used (a hint, copy or paste), so this review counts as assisted and comes back tomorrow." : "Type it from memory. Opening a hint, copying the example or pasting makes it count as assisted.") : assisted ? "A hint has been opened, so this review counts as assisted and comes back tomorrow." : "Opening the hint makes it count as assisted."}</p>}
 
       <form className="mt-6 space-y-5" onSubmit={event => { event.preventDefault(); if (ready) submit(); }}>
         {slots ? <>
@@ -83,6 +92,9 @@ function ReviewCard({ mission, memory, setMemory, today }: Omit<Props, "progress
               </div>
             </fieldset>
           ))}
+        </> : typedEditor ? <>
+          <SchemaTables database={database} />
+          <WindowEditor id="review-query" value={query} onChange={next => { setQuery(next); setChecks(null); }} database={database} onOutsideText={() => assist("Pasted text: this review now counts as assisted.")} />
         </> : mission.kind === "sql" && <>
           <SchemaTables database={mission.database} />
           <div>
@@ -97,7 +109,7 @@ function ReviewCard({ mission, memory, setMemory, today }: Omit<Props, "progress
         <div ref={feedback} tabIndex={-1} role="status" aria-live="polite" aria-atomic="true" className={`mt-5 rounded-xl border p-4 ${success ? "border-success/50 bg-success/10" : "border-warning/50 bg-warning/5"} ${focus}`}>
           <p className="font-bold">
             {grade.outcome === "advanced" ? `First try, no hint. Next review ${inDays(daysBetween(today, back))} (${showDay(back)}).`
-              : firstPassed && success ? `Correct, but a hint was opened first, so it counts as assisted and comes back tomorrow (${showDay(back)}).`
+              : firstPassed && success ? `Correct, but ${typedEditor ? "help was used first (a hint, copy or paste)" : "a hint was opened first"}, so it counts as assisted and comes back tomorrow (${showDay(back)}).`
               : success ? `Now correct. The first try was wrong, so this comes back tomorrow (${showDay(back)}).`
               : `Not yet: ${checks.filter(entry => entry.pass).length} of ${checks.length} checks pass. This comes back tomorrow (${showDay(back)}). Relearn it now: adjust and check again.`}
           </p>
@@ -109,7 +121,7 @@ function ReviewCard({ mission, memory, setMemory, today }: Omit<Props, "progress
               </li>
             ))}
           </ul>
-          {success && <p className="mt-3 text-sm leading-relaxed"><strong>Why it works: </strong>{transfer ? transfer.why : mission.why}</p>}
+          {success && <p className="mt-3 text-sm leading-relaxed"><strong>Why it works: </strong>{fresh ? fresh.why : mission.why}</p>}
           <p className="mt-3 text-xs text-foreground/70">Checking again is for relearning only. It does not change the review date.</p>
         </div>
       )}
@@ -117,7 +129,9 @@ function ReviewCard({ mission, memory, setMemory, today }: Omit<Props, "progress
       <div className="mt-6 border-t border-border pt-5">
         {cue ? <p className="rounded-xl border border-border bg-background p-3 text-sm leading-relaxed"><strong className="text-accent">Memory cue: </strong>{mission.cue}</p>
           : <Button type="button" variant="outline" className={`min-h-11 ${focus}`} onClick={() => { setCue(true); if (!grade) setMemory(markAssisted(memory, mission.id, today)); }}><Lightbulb aria-hidden="true" className="mr-2 h-4 w-4" />Show the memory cue</Button>}
-        <p className="mt-2 text-xs text-foreground/70" aria-live="polite">{cue && !grade ? "Hint opened: this review now counts as assisted." : ""}</p>
+        {typedEditor && (worked ? <div className="mt-3"><WindowWorked mission={mission} onCopy={() => assist("Example copied: this review now counts as assisted.")} /></div>
+          : <Button type="button" variant="outline" className={`mt-3 min-h-11 ${focus}`} onClick={() => { setWorked(true); assist("Worked example opened: this review now counts as assisted."); }}>Show the worked example</Button>)}
+        <p className="mt-2 text-xs text-foreground/70" aria-live="polite">{grade ? "" : helpNote || (cue ? "Hint opened: this review now counts as assisted." : "")}</p>
         {success && <Button asChild variant="outline" className={`mt-3 min-h-12 w-full ${focus}`}><Link to="/practice?view=review">Back to Review Today</Link></Button>}
       </div>
     </section>
@@ -143,7 +157,7 @@ export function ReviewToday({ progress, memory, setMemory, today, topicId }: Pro
           {stat(`${summary.recalled} of ${summary.total}`, "Recalled: from memory, first try")}
           {stat(`${summary.applied} of ${summary.total}`, "Applied: fresh problem solved")}
         </div>
-        <p className="mt-2 text-xs text-foreground/70">Days change at midnight UTC. These counts describe what you have done in these ten missions. They are too few to predict any exam result, so no prediction is shown.</p>
+        <p className="mt-2 text-xs text-foreground/70">Days change at midnight UTC. These counts describe what you have done in these {summary.total} missions. They are too few to predict any exam result, so no prediction is shown.</p>
       </section>
 
       {mission && <ReviewCard key={mission.id} mission={mission} memory={memory} setMemory={setMemory} today={today} />}

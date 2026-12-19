@@ -139,7 +139,7 @@ describe("memory state and migration", () => {
   it("separates practised, recalled and applied, and reports due now and the next review", () => {
     const progress = restoreProgress(v1);
     let memory = migrateMemory(freshMemory(), progress, D);
-    expect(memorySummary(progress, memory, D)).toMatchObject({ dueNow: ["web-signup", "sql-overdue"], nextReview: null, total: 10, practised: 2, recalled: 0, applied: 0 });
+    expect(memorySummary(progress, memory, D)).toMatchObject({ dueNow: ["web-signup", "sql-overdue"], nextReview: null, total: 11, practised: 2, recalled: 0, applied: 0 });
     memory = gradeReview(memory, "web-signup", true, D).memory;
     expect(evidenceFor(progress, memory, "web-signup")).toEqual({ practised: true, recalled: true, applied: false });
     memory = gradeReview(memory, "web-signup", true, "2026-12-22").memory;

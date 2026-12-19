@@ -1,14 +1,18 @@
 // Pure rules for the /practice hub: original missions, synthetic fixtures,
 // repeatable checks and versioned browser-local progress. No network, no eval.
 import { OPS_MISSIONS } from "./practiceOpsMissions";
-import { runQuery, type Database, type QueryResult } from "./practiceSql";
+import { runQuery, type Cell, type Database, type QueryResult } from "./practiceSql";
+import { windowMission } from "./practiceWindowMission";
 
 export type TrackId = "web" | "sql" | "erd" | "ops" | "access";
 export type Check = { name: string; pass: boolean; detail: string };
 export type Slot = { id: string; label: string; options: { value: string; label: string }[] };
 type Base = { id: string; track: TrackId; title: string; level: "Starter" | "Stretch"; brief: string; goal: string; cue: string; hints: string[]; why: string };
 export type SlotMission = Base & { kind: "slots"; slots: Slot[]; evaluate: (answers: Record<string, string>) => Check[] };
-export type SqlMission = Base & { kind: "sql"; database: Database; solution: string; evaluate: (query: string) => Check[] };
+export type SqlRun = { ok: true; columns: string[]; rows: Cell[][] } | { ok: false; error: string };
+// "window" marks a typed mission read by the window-function grammar, with a worked example to copy or retype.
+export type WindowLesson = { worked: string; compare: string; notes: string[]; references: { label: string; url: string }[] };
+export type SqlMission = Base & { kind: "sql"; database: Database; solution: string; evaluate: (query: string) => Check[]; run: (query: string) => SqlRun; window?: WindowLesson };
 export type Mission = SlotMission | SqlMission;
 
 export const TRACKS: { id: TrackId; title: string; summary: string }[] = [
@@ -138,9 +142,10 @@ export function compareResults(expected: QueryResult, actual: QueryResult, order
   return checks;
 }
 
-const sqlMission = (mission: Omit<SqlMission, "kind" | "track" | "evaluate">): SqlMission => ({
+const sqlMission = (mission: Omit<SqlMission, "kind" | "track" | "evaluate" | "run" | "window">): SqlMission => ({
   ...mission, kind: "sql", track: "sql",
   evaluate: query => compareResults(runQuery(mission.database, mission.solution), runQuery(mission.database, query), true),
+  run: query => runQuery(mission.database, query),
 });
 
 const overdue = sqlMission({
@@ -232,7 +237,7 @@ const normalise: SlotMission = {
 };
 
 // New missions are appended so saved progress for earlier ones keeps its place and its key.
-export const MISSIONS: Mission[] = [signUp, basket, overdue, leeds, library, normalise, ...OPS_MISSIONS];
+export const MISSIONS: Mission[] = [signUp, basket, overdue, leeds, library, normalise, ...OPS_MISSIONS, windowMission];
 export const missionsFor = (track: TrackId) => MISSIONS.filter(mission => mission.track === track);
 export const passed = (checks: Check[]) => checks.length > 0 && checks.every(item => item.pass);
 
