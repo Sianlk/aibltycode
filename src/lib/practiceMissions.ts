@@ -6,8 +6,9 @@ import type { PredictQuestion } from "./practicePredict";
 import { windowMission } from "./practiceWindowMission";
 import type { TypedMission } from "./practiceTyped";
 import { CODE_MISSIONS } from "./practiceTypedCode";
+import { SYSTEM_MISSIONS } from "./practiceTypedSystems";
 
-export type TrackId = "web" | "sql" | "erd" | "ops" | "access" | "python" | "java";
+export type TrackId = "web" | "sql" | "erd" | "ops" | "access" | "python" | "java" | "terminal";
 export type Check = { name: string; pass: boolean; detail: string };
 export type Slot = { id: string; label: string; options: { value: string; label: string }[] };
 type Base = { id: string; track: TrackId; title: string; level: "Starter" | "Stretch"; brief: string; goal: string; cue: string; hints: string[]; why: string };
@@ -29,6 +30,7 @@ export const TRACKS: { id: TrackId; title: string; summary: string }[] = [
   { id: "access", title: "Cloud access & defence", summary: "Scope access tightly and triage made-up sign-in alerts." },
   { id: "python", title: "Python (typed)", summary: "Type small programs: variables, lists, conditions and loops." },
   { id: "java", title: "Java (typed)", summary: "Type small programs: types, conditions and loops." },
+  { id: "terminal", title: "Terminals (simulated)", summary: "Type read-only commands for Linux, Command Prompt and PowerShell on made-up machines." },
 ];
 
 const pick = (labels: string[]) => labels.map(label => ({ value: label, label }));
@@ -245,7 +247,7 @@ const normalise: SlotMission = {
 };
 
 // New missions are appended so saved progress for earlier ones keeps its place and its key.
-export const MISSIONS: Mission[] = [signUp, basket, overdue, leeds, library, normalise, ...OPS_MISSIONS, windowMission, ...CODE_MISSIONS];
+export const MISSIONS: Mission[] = [signUp, basket, overdue, leeds, library, normalise, ...OPS_MISSIONS, windowMission, ...CODE_MISSIONS, ...SYSTEM_MISSIONS];
 export const missionsFor = (track: TrackId) => MISSIONS.filter(mission => mission.track === track);
 export const passed = (checks: Check[]) => checks.length > 0 && checks.every(item => item.pass);
 

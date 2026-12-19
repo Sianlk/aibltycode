@@ -16,7 +16,7 @@ const column = (db: typeof QUIZ_DB, query: string, name: string) => { const resu
 describe("leaderboard fixtures", () => {
   it("uses scores 90, 90, 80 and stays the eleventh mission without displacing older ones", () => {
     expect(QUIZ_DB.scores.rows.map(row => row[2]).sort().reverse()).toEqual([90, 90, 80]);
-    expect(MISSIONS).toHaveLength(22);
+    expect(MISSIONS).toHaveLength(31);
     expect(MISSIONS[10].id).toBe(ID);
     expect(missionsFor("sql").map(mission => mission.id)).toEqual(["sql-overdue", "sql-join", ID]);
     expect(windowMission.hints).toHaveLength(3);

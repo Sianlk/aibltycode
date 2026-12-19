@@ -192,7 +192,7 @@ describe("the reader is narrow, read-only and never runs learner text", () => {
 describe("the later stage inside the existing review", () => {
   const predict = TOPN_TRANSFER.predict[0];
   it("is a second stage of the ranking mission, not a twelfth mission", () => {
-    expect(MISSIONS).toHaveLength(22);
+    expect(MISSIONS).toHaveLength(31);
     expect(MISSIONS[10]).toBe(windowMission);
     expect(TYPED_TRANSFERS).toEqual([WINDOW_TRANSFER, TOPN_TRANSFER]);
     expect(typedStages(ID)).toHaveLength(2);

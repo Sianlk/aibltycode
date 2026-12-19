@@ -22,7 +22,7 @@ const transferDue = () => {
 
 describe("guided prediction on the 90, 90, 80 leaderboard", () => {
   it("keeps all eleven missions and adds no new storage to the two existing saves", () => {
-    expect(MISSIONS).toHaveLength(22);
+    expect(MISSIONS).toHaveLength(31);
     expect(MISSIONS[10].id).toBe(ID);
     expect(PREDICT_KEY).toBe("aiblty.practice-predictions.v1");
     expect(MEMORY_KEY).toBe("aiblty.practice-memory.v1");

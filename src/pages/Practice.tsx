@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Helmet } from "react-helmet-async";
 import { Link, useSearchParams } from "react-router-dom";
-import { ArrowLeft, Check, CircleDashed, EyeOff, Database, Lightbulb, Network, RotateCcw, Code2, Server, ShieldCheck, X, FileCode2, Coffee } from "lucide-react";
+import { ArrowLeft, Check, CircleDashed, EyeOff, Database, Lightbulb, Network, RotateCcw, Code2, Server, ShieldCheck, X, FileCode2, Coffee, Terminal } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { BackupPanel } from "@/components/practice/BackupPanel";
 import { BuildBench } from "@/components/practice/BuildBench";
@@ -20,7 +20,7 @@ import {
 } from "@/lib/practiceMissions";
 
 const focus = "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background";
-const icons = { web: Code2, sql: Database, erd: Network, ops: Server, access: ShieldCheck, python: FileCode2, java: Coffee };
+const icons = { web: Code2, sql: Database, erd: Network, ops: Server, access: ShieldCheck, python: FileCode2, java: Coffee, terminal: Terminal };
 
 function ready(mission: Mission, input: MissionInput) {
   return mission.kind === "sql" ? !!input.query?.trim() : mission.slots.every(slot => input.answers?.[slot.id]);
