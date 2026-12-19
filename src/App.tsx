@@ -13,6 +13,7 @@ import Index from "./pages/Index";
 import AuthPage from "./pages/AuthPage";
 import NotFound from "./pages/NotFound";
 import { techSprintEnabled } from "./lib/techSprint";
+import { practiceHubEnabled } from "./lib/practiceMissions";
 import { currentPracticeEnabled, isDraftPracticeHost } from "./lib/lessonPractice";
 
 // Lazy-load heavy pages to reduce initial bundle
@@ -36,6 +37,7 @@ const LearningPath = React.lazy(() => import("./pages/LearningPath"));
 const AIBuilderStudio = React.lazy(() => import("./pages/AIBuilderStudio"));
 const TechSprint = React.lazy(() => import("./pages/TechSprint"));
 const PracticePreview = React.lazy(() => import("./pages/PracticePreview"));
+const Practice = React.lazy(() => import("./pages/Practice"));
 const GamePreview = React.lazy(() => import("./pages/GamePreview"));
 const PracticeReviewRoute = () => {
   useLocation();
@@ -71,6 +73,7 @@ const App = () => (
                   <Route path="/auth" element={<AuthPage />} />
                   <Route path="/pricing" element={<Pricing />} />
                   <Route path="/tech-sprint" element={techSprintEnabled(import.meta.env.VITE_TECH_SPRINT_ENABLED, window.location.hostname, window.location.search) ? <TechSprint /> : <NotFound />} />
+                  <Route path="/practice" element={practiceHubEnabled(import.meta.env.VITE_PRACTICE_HUB_ENABLED, window.location.hostname) ? <Practice /> : <NotFound />} />
                   <Route path="/practice-preview" element={isDraftPracticeHost(window.location.hostname) ? <PracticePreview /> : <NotFound />} />
                   <Route path="/game-preview" element={<GamePreview />} />
                   <Route path="/game-preview/:gameId" element={<GamePreview />} />
@@ -98,7 +101,7 @@ const App = () => (
                 </Routes>
               </Suspense>
               {/* Global AI Tutor Button */}
-              {!window.location.pathname.startsWith("/game-preview") && !window.location.pathname.startsWith("/practice-preview") && window.location.pathname !== "/reviews" && window.location.pathname !== "/tech-sprint" && <TutorFloatingButton />}
+              {window.location.pathname !== "/practice" && !window.location.pathname.startsWith("/game-preview") && !window.location.pathname.startsWith("/practice-preview") && window.location.pathname !== "/reviews" && window.location.pathname !== "/tech-sprint" && <TutorFloatingButton />}
             </BrowserRouter>
           </TooltipProvider>
         </AchievementProvider>
