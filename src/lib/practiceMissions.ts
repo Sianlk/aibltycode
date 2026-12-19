@@ -1,8 +1,9 @@
 // Pure rules for the /practice hub: original missions, synthetic fixtures,
 // repeatable checks and versioned browser-local progress. No network, no eval.
+import { OPS_MISSIONS } from "./practiceOpsMissions";
 import { runQuery, type Database, type QueryResult } from "./practiceSql";
 
-export type TrackId = "web" | "sql" | "erd";
+export type TrackId = "web" | "sql" | "erd" | "ops" | "access";
 export type Check = { name: string; pass: boolean; detail: string };
 export type Slot = { id: string; label: string; options: { value: string; label: string }[] };
 type Base = { id: string; track: TrackId; title: string; level: "Starter" | "Stretch"; brief: string; goal: string; cue: string; hints: string[]; why: string };
@@ -14,6 +15,8 @@ export const TRACKS: { id: TrackId; title: string; summary: string }[] = [
   { id: "web", title: "Web & JavaScript", summary: "Accessible markup and loop logic, checked against test cases." },
   { id: "sql", title: "SQL (read-only)", summary: "Ask questions of a small made-up database. Nothing can be changed." },
   { id: "erd", title: "Visual ERD", summary: "Shape tables and relationships and watch the diagram respond." },
+  { id: "ops", title: "Servers & Linux", summary: "Plan a safe change and set folder permissions on mock servers." },
+  { id: "access", title: "Cloud access & defence", summary: "Scope access tightly and triage made-up sign-in alerts." },
 ];
 
 const pick = (labels: string[]) => labels.map(label => ({ value: label, label }));
@@ -228,7 +231,8 @@ const normalise: SlotMission = {
   },
 };
 
-export const MISSIONS: Mission[] = [signUp, basket, overdue, leeds, library, normalise];
+// New missions are appended so saved progress for earlier ones keeps its place and its key.
+export const MISSIONS: Mission[] = [signUp, basket, overdue, leeds, library, normalise, ...OPS_MISSIONS];
 export const missionsFor = (track: TrackId) => MISSIONS.filter(mission => mission.track === track);
 export const passed = (checks: Check[]) => checks.length > 0 && checks.every(item => item.pass);
 

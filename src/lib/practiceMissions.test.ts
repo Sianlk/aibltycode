@@ -10,15 +10,20 @@ const solutions: Record<string, Record<string, string>> = {
   "web-signup": { label: "label", type: "email", alt: "empty", submit: "button" },
   "web-basket": { start: "0", comparison: "<", operator: "+=" },
   "erd-library": { "member-loan": "one-many", "book-loan": "one-many", keys: "Loan", direct: "via" },
+  "ops-change-window": { "job-snapshot": "prepare", "job-patch": "change", "job-validate": "verify", "job-rollback": "recover", step1: "snapshot", step2: "patch", step3: "validate", rollback: "fail" },
+  "ops-team-folder": { owner: "mori", group: "tidewatch", mode: "770", setgid: "on" },
+  "access-rbac": { role: "reader", scope: "rg-reports", flag: "vendor" },
+  "access-signin-triage": { a1: "first", a2: "next", a3: "close", verify: "call", contain: "revoke" },
   "erd-normalise": { order_date: "Order", customer_name: "Customer", customer_email: "Customer", product_name: "Product", unit_price: "Product", quantity: "OrderLine" },
 };
 const inputFor = (mission: Mission) => (mission.kind === "sql" ? { query: mission.solution } : { answers: solutions[mission.id] });
 
 describe("practice catalogue", () => {
-  it("has exactly two missions in each of the three tracks, with layered hints and a memory cue", () => {
-    expect(TRACKS.map(track => track.id)).toEqual(["web", "sql", "erd"]);
+  it("has exactly two missions in each of the five tracks, with layered hints and a memory cue", () => {
+    expect(TRACKS.map(track => track.id)).toEqual(["web", "sql", "erd", "ops", "access"]);
     for (const track of TRACKS) expect(missionsFor(track.id)).toHaveLength(2);
-    expect(new Set(MISSIONS.map(mission => mission.id)).size).toBe(6);
+    expect(new Set(MISSIONS.map(mission => mission.id)).size).toBe(10);
+    expect(MISSIONS.slice(0, 6).map(mission => mission.id)).toEqual(["web-signup", "web-basket", "sql-overdue", "sql-join", "erd-library", "erd-normalise"]);
     for (const mission of MISSIONS) { expect(mission.hints.length).toBeGreaterThanOrEqual(3); expect(mission.cue).not.toBe(""); }
   });
   it("every mission is solvable by its reference answer", () => {

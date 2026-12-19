@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Helmet } from "react-helmet-async";
 import { Link, useSearchParams } from "react-router-dom";
-import { ArrowLeft, Check, CircleDashed, Database, Lightbulb, Network, RotateCcw, Code2, X } from "lucide-react";
+import { ArrowLeft, Check, CircleDashed, Database, Lightbulb, Network, RotateCcw, Code2, Server, ShieldCheck, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { DataTable, SchemaTables, SlotVisual } from "@/components/practice/MissionVisuals";
 import { MAX_QUERY_LENGTH, runQuery, type QueryResult } from "@/lib/practiceSql";
@@ -11,7 +11,7 @@ import {
 } from "@/lib/practiceMissions";
 
 const focus = "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background";
-const icons = { web: Code2, sql: Database, erd: Network };
+const icons = { web: Code2, sql: Database, erd: Network, ops: Server, access: ShieldCheck };
 
 function ready(mission: Mission, input: MissionInput) {
   return mission.kind === "sql" ? !!input.query?.trim() : mission.slots.every(slot => input.answers?.[slot.id]);
@@ -61,7 +61,7 @@ function MissionPanel({ mission, progress, update }: { mission: Mission; progres
               <legend className="mb-2 text-sm font-semibold">{slot.label}</legend>
               <div className="flex flex-wrap gap-2">
                 {slot.options.map(option => (
-                  <label key={option.value} className={`flex min-h-11 cursor-pointer items-center gap-2 rounded-xl border px-3 py-2 font-mono text-sm motion-safe:transition-colors focus-within:ring-2 focus-within:ring-ring focus-within:ring-offset-2 focus-within:ring-offset-background ${answers[slot.id] === option.value ? "border-primary bg-primary/15" : "border-border bg-background"}`}>
+                  <label key={option.value} className={`flex min-h-11 cursor-pointer items-center gap-2 rounded-xl border px-3 py-2 text-left font-mono text-sm motion-safe:transition-colors focus-within:ring-2 focus-within:ring-ring focus-within:ring-offset-2 focus-within:ring-offset-background ${answers[slot.id] === option.value ? "border-primary bg-primary/15" : "border-border bg-background"}`}>
                     <input type="radio" name={`${mission.id}-${slot.id}`} value={option.value} checked={answers[slot.id] === option.value} onChange={() => change({ answers: { ...answers, [slot.id]: option.value } })} className="h-4 w-4 shrink-0 accent-primary" />
                     {option.label}
                   </label>
