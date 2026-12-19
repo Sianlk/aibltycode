@@ -1,8 +1,9 @@
 // Leaderboard mission: RANK and ROW_NUMBER over made-up rows, plus its typed transfer.
 // Function behaviour follows the official Microsoft pages linked in WINDOW_REFERENCES
 // (checked 19 December 2026). Fixtures and wording are original.
-import type { Check, SqlMission } from "./practiceMissions";
+import type { Check, SqlMission, SqlRun } from "./practiceMissions";
 import type { Database } from "./practiceSql";
+import type { PredictQuestion } from "./practicePredict";
 import { runWindowQuery, type WindowFn } from "./practiceWindowSql";
 
 const freeze = <T>(value: T): T => {
@@ -121,6 +122,28 @@ export const QUIZ_TASK: WindowTask = {
 export const QUIZ_WORKED = "SELECT player, score,\n  RANK() OVER (ORDER BY score DESC) AS place,\n  ROW_NUMBER() OVER (ORDER BY score DESC, player_id) AS row_no\nFROM scores\nORDER BY score DESC, player_id";
 export const QUIZ_COMPARE = "SELECT player, score, RANK() OVER (ORDER BY score DESC) AS rank_score_only, RANK() OVER (ORDER BY score DESC, player_id) AS rank_with_key, ROW_NUMBER() OVER (ORDER BY score DESC, player_id) AS row_number_with_key FROM scores ORDER BY score DESC, player_id";
 
+// Asked before any worked output is shown. Options are in display order: Ravi, Suki, Tomas.
+export const QUIZ_PREDICT: PredictQuestion[] = [
+  {
+    id: "podium", label: "The podium: places from RANK, ordered by score only. Ravi, Suki, Tomas get…",
+    good: "Ravi and Suki share the top step. The second step stays empty because two people are already ahead of Tomas, so he stands on the third: 1, 1, 3.",
+    choices: [
+      { value: "112", label: "1, 1, 2", wrong: "The tie is right, but RANK does not hand out the next number in line. Two people are ahead of Tomas, so he is 3rd and the second step stays empty: 1, 1, 3. (Numbering with no gap is a different function, DENSE_RANK.)" },
+      { value: "113", label: "1, 1, 3" },
+      { value: "123", label: "1, 2, 3", wrong: "That gives Suki a worse place than Ravi for the same score. RANK treats equal scores as equal, so they share the top step and Tomas is 3rd: 1, 1, 3." },
+    ],
+  },
+  {
+    id: "queue", label: "The queue: seat numbers from ROW_NUMBER, ordered by score, then player_id. Ravi, Suki, Tomas get…",
+    good: "A queue has one person per seat, so ROW_NUMBER never repeats and never skips. player_id decides who sits first among the two 90s: 1, 2, 3.",
+    choices: [
+      { value: "113", label: "1, 1, 3", wrong: "That is the podium again. ROW_NUMBER never shares a number: one seat each, with player_id deciding who sits first among the two 90s: 1, 2, 3." },
+      { value: "123", label: "1, 2, 3" },
+      { value: "112", label: "1, 1, 2", wrong: "ROW_NUMBER never repeats a number, even for equal scores. Each row gets its own seat, and player_id settles the order of the two 90s: 1, 2, 3." },
+    ],
+  },
+];
+
 export const windowMission: SqlMission = {
   id: "sql-window-rank", track: "sql", kind: "sql", level: "Stretch",
   title: "Rank the leaderboard fairly",
@@ -139,6 +162,8 @@ export const windowMission: SqlMission = {
   run: query => runWindowQuery(QUIZ_DB, query),
   window: {
     worked: QUIZ_WORKED, compare: QUIZ_COMPARE, references: WINDOW_REFERENCES,
+    intro: "Quizling is a made-up quiz app. Ravi and Suki both scored 90 and Tomas scored 80. Before any SQL, picture the same three players two ways and predict the numbers each way gives them.",
+    predict: QUIZ_PREDICT, picture: { rank: "rank_score_only", rowNumber: "row_number_with_key", who: "player", measure: "score" },
     notes: [
       "rank_score_only: RANK ordered by score alone. The two 90s are equal, so both get 1, and the next place is 3.",
       "rank_with_key: the same RANK with player_id added inside the window. Now no two rows are equal, so the shared place disappears: 1, 2, 3.",
@@ -148,7 +173,7 @@ export const windowMission: SqlMission = {
 };
 
 // ---------- Typed transfer: two divisions, new names and scores ----------
-export type TypedTransfer = { id: string; missionId: string; title: string; scenario: string; goal: string; why: string; database: Database; task: WindowTask; solution: string; evaluate: (query: string) => Check[] };
+export type TypedTransfer = { predict: PredictQuestion[]; id: string; missionId: string; title: string; scenario: string; goal: string; why: string; database: Database; task: WindowTask; solution: string; evaluate: (query: string) => Check[]; run: (query: string) => SqlRun };
 export const LEAGUE_TASK: WindowTask = {
   database: LEAGUE_DB, table: "results", who: "runner", show: ["runner", "division", "points"], measure: "points", partition: ["division"], tieBreak: "runner_id", group: "league",
   rank: { name: "Places restart in each division, and level runners share a place", good: "North reads 1, 1, 3, 4 and South reads 1, 2, 2, 4.", expected: [2, 1, 4, 3, 2, 1, 1, 4] },
@@ -160,6 +185,18 @@ export const WINDOW_TRANSFER: TypedTransfer = {
   goal: "Show runner, division and points, plus each runner's place within their own division (most points first, level runners share a place). Display by division A to Z, then most points first, then runner_id.",
   why: "PARTITION BY restarts the ranking for each division, so North and South are ranked separately. Inside each one RANK still shares a place for level points, and the final ORDER BY still decides the display.",
   database: LEAGUE_DB, task: LEAGUE_TASK,
+  // One same-score pair, chosen so that forgetting the division restart gives a different answer.
+  predict: [{
+    id: "pair", label: "Imani and Jonas both have 72, the most in North. Keiko is next in North with 65. Inside North, the places for Imani, Jonas and Keiko are…",
+    good: "The ranking restarts in North, where 72 is the best score, so Imani and Jonas share 1. Two runners are ahead of Keiko, so she is 3 and there is no 2: 1, 1, 3.",
+    choices: [
+      { value: "112", label: "1, 1, 2", wrong: "The shared place is right, but RANK does not hand out the next number. Two runners are ahead of Keiko, so she is 3 and place 2 is skipped: 1, 1, 3." },
+      { value: "446", label: "4, 4, 6", wrong: "Those are places across the whole league, counting South runners too. The places restart inside each division, and in North 72 is the best score: 1, 1, 3." },
+      { value: "113", label: "1, 1, 3" },
+      { value: "123", label: "1, 2, 3", wrong: "That numbers the runners like a queue. Level runners share a place, so Imani and Jonas are both 1, and Keiko is 3 because two runners are ahead of her: 1, 1, 3." },
+    ],
+  }],
   solution: "SELECT runner, division, points, RANK() OVER (PARTITION BY division ORDER BY points DESC) AS place FROM results ORDER BY division, points DESC, runner_id",
   evaluate: query => checkWindow(LEAGUE_TASK, query),
+  run: query => runWindowQuery(LEAGUE_DB, query),
 };

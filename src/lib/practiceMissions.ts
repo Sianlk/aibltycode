@@ -2,6 +2,7 @@
 // repeatable checks and versioned browser-local progress. No network, no eval.
 import { OPS_MISSIONS } from "./practiceOpsMissions";
 import { runQuery, type Cell, type Database, type QueryResult } from "./practiceSql";
+import type { PredictQuestion } from "./practicePredict";
 import { windowMission } from "./practiceWindowMission";
 
 export type TrackId = "web" | "sql" | "erd" | "ops" | "access";
@@ -11,7 +12,7 @@ type Base = { id: string; track: TrackId; title: string; level: "Starter" | "Str
 export type SlotMission = Base & { kind: "slots"; slots: Slot[]; evaluate: (answers: Record<string, string>) => Check[] };
 export type SqlRun = { ok: true; columns: string[]; rows: Cell[][] } | { ok: false; error: string };
 // "window" marks a typed mission read by the window-function grammar, with a worked example to copy or retype.
-export type WindowLesson = { worked: string; compare: string; notes: string[]; references: { label: string; url: string }[] };
+export type WindowLesson = { worked: string; compare: string; notes: string[]; references: { label: string; url: string }[]; intro: string; predict: PredictQuestion[]; picture: { rank: string; rowNumber: string; who: string; measure: string } };
 export type SqlMission = Base & { kind: "sql"; database: Database; solution: string; evaluate: (query: string) => Check[]; run: (query: string) => SqlRun; window?: WindowLesson };
 export type Mission = SlotMission | SqlMission;
 

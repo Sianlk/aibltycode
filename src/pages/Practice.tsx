@@ -7,8 +7,9 @@ import { BackupPanel } from "@/components/practice/BackupPanel";
 import { GoalMaps } from "@/components/practice/GoalMaps";
 import { DataTable, SchemaTables, SlotVisual } from "@/components/practice/MissionVisuals";
 import { ReviewToday } from "@/components/practice/ReviewToday";
-import { WindowEditor, WindowWorked } from "@/components/practice/WindowSql";
+import { PredictReveal, PredictStep, WindowEditor, WindowQuery } from "@/components/practice/WindowSql";
 import { MEMORY_KEY, enrol, freshMemory, isDue, memorySummary, migrateMemory, restoreMemory, showDay, utcDay, type PracticeMemory } from "@/lib/practiceMemory";
+import { PREDICT_KEY, clearPrediction, commitPrediction, freshPredictions, restorePredictions, revealed, skipPrediction, type PredictState } from "@/lib/practicePredict";
 import { MAX_QUERY_LENGTH } from "@/lib/practiceSql";
 import {
   MISSIONS, PRACTICE_KEY, TRACKS, freshProgress, missionProgress, missionsFor, passed, recordAttempt, resetMission, restoreProgress,
@@ -22,13 +23,19 @@ function ready(mission: Mission, input: MissionInput) {
   return mission.kind === "sql" ? !!input.query?.trim() : mission.slots.every(slot => input.answers?.[slot.id]);
 }
 
-function MissionPanel({ mission, progress, update }: { mission: Mission; progress: PracticeProgress; update: (next: PracticeProgress) => void }) {
+function MissionPanel({ mission, progress, update, predictions, setPredictions }: { mission: Mission; progress: PracticeProgress; update: (next: PracticeProgress) => void; predictions: PredictState; setPredictions: (next: PredictState) => void }) {
   const state = missionProgress(progress, mission.id);
   const [checks, setChecks] = useState<MissionCheck[] | null>(null);
   const [result, setResult] = useState<SqlRun | null>(null);
   const feedback = useRef<HTMLDivElement>(null);
   const heading = useRef<HTMLHeadingElement>(null);
   const first = useRef(true);
+  const reveal = useRef<HTMLHeadingElement>(null);
+  const [justRevealed, setJustRevealed] = useState(false);
+  const [showQuery, setShowQuery] = useState(false);
+  // Predict first: until the learner commits or skips, no goal, cue, hint, worked output or editor is rendered at all.
+  const lesson = mission.kind === "sql" && mission.window ? mission : null;
+  const open = !lesson || revealed(predictions, mission.id, progress.missions[mission.id]);
   const answers = state.input.answers ?? {};
   const query = state.input.query ?? "";
   const next = MISSIONS[MISSIONS.findIndex(item => item.id === mission.id) + 1];
@@ -36,15 +43,18 @@ function MissionPanel({ mission, progress, update }: { mission: Mission; progres
   useEffect(() => {
     setChecks(null);
     setResult(null);
+    setShowQuery(false);
+    setJustRevealed(false);
     if (!first.current) heading.current?.focus();
     first.current = false;
   }, [mission.id]);
   useEffect(() => { if (checks) feedback.current?.focus(); }, [checks]);
+  useEffect(() => { if (justRevealed) reveal.current?.focus(); }, [justRevealed]);
 
   const change = (input: MissionInput) => { setChecks(null); setResult(null); update(saveInput(progress, mission, input)); };
   const submit = () => {
     const outcome = recordAttempt(progress, mission, state.input);
-    if (mission.kind === "sql" && !mission.window) setResult(mission.run(query));
+    if (mission.kind === "sql") setResult(mission.run(query));
     update(outcome.progress);
     setChecks(outcome.checks);
   };
@@ -54,7 +64,17 @@ function MissionPanel({ mission, progress, update }: { mission: Mission; progres
     <section aria-labelledby="mission-heading" className="rounded-3xl border border-primary/30 bg-card p-4 shadow-lg sm:p-8">
       <p className="mb-2 text-sm font-bold text-primary">{mission.level} mission{state.solved && " · Solved"}</p>
       <h2 id="mission-heading" ref={heading} tabIndex={-1} className={`rounded text-2xl font-bold ${focus}`}>{mission.title}</h2>
+      {!open && lesson ? <>
+        <p className="mt-3 leading-relaxed text-foreground/80">{lesson.window.intro}</p>
+        <div className="mt-4"><SchemaTables database={lesson.database} /></div>
+        <PredictStep mission={lesson} onCommit={answers => { setPredictions(commitPrediction(predictions, lesson, answers)); setJustRevealed(true); }} onSkip={() => { setPredictions(skipPrediction(predictions, lesson)); setJustRevealed(true); }} />
+      </> : <>
       <p className="mt-3 leading-relaxed text-foreground/80">{mission.brief}</p>
+      {lesson && <div className="mt-5">
+        <h3 ref={reveal} tabIndex={-1} className={`mb-3 rounded font-bold ${focus}`}>The tie, two ways</h3>
+        <PredictReveal mission={lesson} entry={predictions.missions[mission.id]} />
+        <p className="mt-5 text-sm leading-relaxed text-foreground/80"><strong>Step 2 of 3 · Type and check. </strong>Now write the query that produces those numbers. The result table appears when you check, not while you type.</p>
+      </div>}
       <p className="mt-3 rounded-xl border border-border bg-background p-3 text-sm leading-relaxed"><strong>Goal: </strong>{mission.goal}</p>
       <p className="mt-3 text-sm text-foreground/80"><strong className="text-accent">Memory cue: </strong>{mission.cue}</p>
 
@@ -75,9 +95,8 @@ function MissionPanel({ mission, progress, update }: { mission: Mission; progres
             </fieldset>
           ))}
         </> : mission.window ? <>
-          <WindowWorked mission={mission} />
           <SchemaTables database={mission.database} />
-          <WindowEditor id="sql-query" value={query} onChange={next => change({ query: next })} database={mission.database} preview />
+          <WindowEditor id="sql-query" value={query} onChange={next => change({ query: next })} database={mission.database} />
         </> : <>
           <SchemaTables database={mission.database} />
           <div>
@@ -100,10 +119,17 @@ function MissionPanel({ mission, progress, update }: { mission: Mission; progres
               </li>
             ))}
           </ul>
-          {success && <p className="mt-3 text-sm leading-relaxed"><strong>Why it works: </strong>{mission.why}</p>}
+          {success && <p className="mt-3 text-sm leading-relaxed"><strong>{lesson ? "Step 3 of 3 · Explain. " : ""}Why it works: </strong>{mission.why}</p>}
         </div>
       )}
       {result?.ok && <div className="mt-4"><DataTable caption="Your result" columns={result.columns} rows={result.rows} /></div>}
+      {lesson && <div className="mt-5 rounded-2xl border border-accent/40 bg-background/60 p-4">
+        <h3 className="font-bold">Worked query</h3>
+        {showQuery ? <div className="mt-3"><WindowQuery mission={lesson} /></div> : <>
+          <p className="mt-1 text-sm leading-relaxed text-foreground/80">Try typing it yourself first. The full query is here whenever you want it, to copy or retype, at no cost in guided practice.</p>
+          <Button type="button" variant="outline" className={`mt-3 min-h-11 ${focus}`} onClick={() => setShowQuery(true)}>Show the worked query</Button>
+        </>}
+      </div>}
       {success && next && <Button asChild variant="outline" className={`mt-4 min-h-12 w-full ${focus}`}><Link to={`/practice?mission=${next.id}`}>Next mission: {next.title}</Link></Button>}
 
       <div className="mt-6 border-t border-border pt-5">
@@ -113,10 +139,11 @@ function MissionPanel({ mission, progress, update }: { mission: Mission; progres
         </ol>
         <div className="mt-3 flex flex-wrap gap-2">
           {state.hints < mission.hints.length && <Button type="button" variant="outline" className={`min-h-11 ${focus}`} onClick={() => update(revealHint(progress, mission))}>{state.hints === 0 ? "Show a hint" : "Show a stronger hint"}</Button>}
-          <Button type="button" variant="ghost" className={`min-h-11 ${focus}`} onClick={() => { setChecks(null); setResult(null); update(resetMission(progress, mission.id)); }}><RotateCcw aria-hidden="true" className="mr-2 h-4 w-4" />Reset this mission</Button>
+          <Button type="button" variant="ghost" className={`min-h-11 ${focus}`} onClick={() => { setChecks(null); setResult(null); setShowQuery(false); setJustRevealed(false); setPredictions(clearPrediction(predictions, mission.id)); update(resetMission(progress, mission.id)); }}><RotateCcw aria-hidden="true" className="mr-2 h-4 w-4" />Reset this mission</Button>
         </div>
         <p className="mt-3 text-xs text-foreground/70">Attempts: {state.attempts}. Hints are optional and never lower your progress.</p>
       </div>
+      </>}
     </section>
   );
 }
@@ -138,6 +165,9 @@ export default function Practice() {
     try { saved = restoreMemory(localStorage.getItem(MEMORY_KEY)); } catch { /* storage unavailable */ }
     return migrateMemory(saved, progress, today);
   });
+  const [predictions, setPredictions] = useState<PredictState>(() => {
+    try { return restorePredictions(localStorage.getItem(PREDICT_KEY), MISSIONS); } catch { return freshPredictions(); }
+  });
   const view = params.get("view") === "review" ? "review" : params.get("view") === "goals" ? "goals" : "missions";
   const due = memorySummary(progress, memory, today).dueNow.length;
   const hidden = isDue(memory.topics[mission.id], today);
@@ -155,6 +185,10 @@ export default function Practice() {
     try { localStorage.setItem(MEMORY_KEY, JSON.stringify(memory)); }
     catch { setStorageAvailable(false); }
   }, [memory]);
+  useEffect(() => {
+    try { localStorage.setItem(PREDICT_KEY, JSON.stringify(predictions)); }
+    catch { setStorageAvailable(false); }
+  }, [predictions]);
 
   return (
     <main id="main-content" className="min-h-screen bg-background px-4 py-6 text-foreground sm:px-6 sm:py-10">
@@ -210,7 +244,7 @@ export default function Practice() {
               <p className="mt-3 leading-relaxed text-foreground/80">This mission is due for review (since {showDay(memory.topics[mission.id].due)}). Your saved answer stays hidden until you have tried it from memory.</p>
               <Button asChild className={`mt-4 min-h-12 w-full ${focus}`}><Link to={`/practice?view=review&topic=${mission.id}`}>Review it now</Link></Button>
             </section>
-          ) : <MissionPanel mission={mission} progress={progress} update={updateProgress} />}
+          ) : <MissionPanel mission={mission} progress={progress} update={updateProgress} predictions={predictions} setPredictions={setPredictions} />}
         </div></>}
 
         <BackupPanel progress={progress} memory={memory} replace={(nextProgress, nextMemory) => { setProgress(nextProgress); setMemory(migrateMemory(nextMemory, nextProgress, today)); }} />
@@ -220,7 +254,7 @@ export default function Practice() {
           {!storageAvailable && <p role="status" className="mt-2 text-warning">Device storage is unavailable. You can still practise, but progress will not survive a refresh.</p>}
           <div className="mt-3 flex flex-wrap justify-center gap-2">
             {confirming ? <>
-              <Button variant="destructive" className={`min-h-11 ${focus}`} onClick={() => { setProgress(freshProgress()); setMemory(freshMemory()); setConfirming(false); }}>Yes, clear all practice progress and reviews</Button>
+              <Button variant="destructive" className={`min-h-11 ${focus}`} onClick={() => { setProgress(freshProgress()); setMemory(freshMemory()); setPredictions(freshPredictions()); setConfirming(false); }}>Yes, clear all practice progress and reviews</Button>
               <Button variant="outline" className={`min-h-11 ${focus}`} onClick={() => setConfirming(false)}>Keep my progress</Button>
             </> : <Button variant="ghost" className={`min-h-11 ${focus}`} onClick={() => setConfirming(true)}>Reset all practice progress and reviews</Button>}
           </div>

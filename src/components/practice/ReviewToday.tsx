@@ -2,11 +2,12 @@ import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { Check, Lightbulb, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { SchemaTables, SlotVisual } from "@/components/practice/MissionVisuals";
+import { DataTable, SchemaTables, SlotVisual } from "@/components/practice/MissionVisuals";
 import { MAX_QUERY_LENGTH } from "@/lib/practiceSql";
 import { MISSIONS, evaluateMission, passed, type Check as MissionCheck, type Mission, type PracticeProgress, type Slot } from "@/lib/practiceMissions";
 import { GOAL_MAPS, INTERVALS, daysBetween, evidenceFor, goalCoverage, gradeReview, isDue, markAssisted, memorySummary, reviewKind, showDay, type Grade, type PracticeMemory, type ReviewKind } from "@/lib/practiceMemory";
-import { WindowEditor, WindowWorked } from "@/components/practice/WindowSql";
+import { PredictFields, VerdictList, WindowEditor, WindowWorked } from "@/components/practice/WindowSql";
+import { judgePrediction, typedAttempt, type TypedAttempt } from "@/lib/practicePredict";
 import { evaluateVariant, typedTransferFor, variantFor } from "@/lib/practiceTransfers";
 
 const focus = "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background";
@@ -30,6 +31,10 @@ function ReviewCard({ mission, memory, setMemory, today }: Omit<Props, "progress
   const [checks, setChecks] = useState<MissionCheck[] | null>(null);
   const [grade, setGrade] = useState<Grade | null>(null);
   const [firstPassed, setFirstPassed] = useState(false);
+  // Fresh typed problem: the prediction is part of the first attempt and is locked once that attempt is graded.
+  const [guess, setGuess] = useState<Record<string, string>>({});
+  const [firstTyped, setFirstTyped] = useState<TypedAttempt | null>(null);
+  const [rows, setRows] = useState<{ columns: string[]; rows: (string | number | boolean)[][] } | null>(null);
   const [cue, setCue] = useState(start?.assisted ?? false);
   const [worked, setWorked] = useState(false);
   const [helpNote, setHelpNote] = useState("");
@@ -55,9 +60,19 @@ function ReviewCard({ mission, memory, setMemory, today }: Omit<Props, "progress
   const database = typed ? typed.database : mission.kind === "sql" ? mission.database : null;
   const assist = (message: string) => { if (grade) return; setHelpNote(message); setMemory(markAssisted(memory, mission.id, today)); };
   const slots: Slot[] | null = transfer ? transfer.slots : mission.kind === "slots" ? mission.slots : null;
-  const ready = slots ? slots.every(slot => answers[slot.id]) : !!query.trim();
+  const ready = slots ? slots.every(slot => answers[slot.id]) : !!query.trim() && (!typed || !!judgePrediction(typed.predict, guess));
   const evaluate = () => (typed ? typed.evaluate(query) : transfer ? evaluateVariant(transfer, answers) : evaluateMission(mission, slots ? { answers } : { query }));
   const submit = () => {
+    if (typed) {
+      // An incomplete prediction or an empty query is not an attempt and leaves the review untouched.
+      const attempt = typedAttempt(typed, guess, query);
+      if (!attempt) return;
+      if (!grade) { const graded = gradeReview(memory, mission.id, attempt.pass, today); setGrade(graded); setFirstPassed(attempt.pass); setFirstTyped(attempt); setMemory(graded.memory); }
+      const shown = typed.run(query);
+      setRows(shown.ok ? shown : null);
+      setChecks(attempt.checks);
+      return;
+    }
     const result = evaluate();
     // Only the first submission is graded; the schedule ignores every later one.
     if (!grade) { const graded = gradeReview(memory, mission.id, passed(result), today); setGrade(graded); setFirstPassed(passed(result)); setMemory(graded.memory); }
@@ -94,7 +109,11 @@ function ReviewCard({ mission, memory, setMemory, today }: Omit<Props, "progress
           ))}
         </> : typedEditor ? <>
           <SchemaTables database={database} />
-          <WindowEditor id="review-query" value={query} onChange={next => { setQuery(next); setChecks(null); }} database={database} onOutsideText={() => assist("Pasted text: this review now counts as assisted.")} />
+          {typed && <div className="space-y-3 rounded-2xl border border-accent/40 bg-background/60 p-3 sm:p-4">
+            <p className="text-sm leading-relaxed text-foreground/80"><strong>Predict first. </strong>Using only the rows above, commit to an answer. Nothing is confirmed until you check, and your first check counts this prediction and your query together.</p>
+            <PredictFields name="review-predict" questions={typed.predict} answers={guess} onChange={setGuess} disabled={!!grade} />
+          </div>}
+          <WindowEditor id="review-query" value={query} onChange={next => { setQuery(next); setChecks(null); setRows(null); }} database={database} onOutsideText={() => assist("Pasted text: this review now counts as assisted.")} />
         </> : mission.kind === "sql" && <>
           <SchemaTables database={mission.database} />
           <div>
@@ -109,10 +128,12 @@ function ReviewCard({ mission, memory, setMemory, today }: Omit<Props, "progress
         <div ref={feedback} tabIndex={-1} role="status" aria-live="polite" aria-atomic="true" className={`mt-5 rounded-xl border p-4 ${success ? "border-success/50 bg-success/10" : "border-warning/50 bg-warning/5"} ${focus}`}>
           <p className="font-bold">
             {grade.outcome === "advanced" ? `First try, no hint. Next review ${inDays(daysBetween(today, back))} (${showDay(back)}).`
+              : firstTyped && !firstTyped.predictionPass && success ? `Your query is correct${firstTyped.queryPass ? "" : " now"}, but the prediction missed, so this does not count as applied yet and comes back tomorrow (${showDay(back)}).`
               : firstPassed && success ? `Correct, but ${typedEditor ? "help was used first (a hint, copy or paste)" : "a hint was opened first"}, so it counts as assisted and comes back tomorrow (${showDay(back)}).`
               : success ? `Now correct. The first try was wrong, so this comes back tomorrow (${showDay(back)}).`
               : `Not yet: ${checks.filter(entry => entry.pass).length} of ${checks.length} checks pass. This comes back tomorrow (${showDay(back)}). Relearn it now: adjust and check again.`}
           </p>
+          {firstTyped && <div className="mt-3"><VerdictList verdicts={firstTyped.verdicts} /></div>}
           <ul className="mt-3 space-y-2">
             {checks.map(entry => (
               <li key={entry.name} className="flex gap-2 text-sm leading-relaxed">
@@ -125,6 +146,7 @@ function ReviewCard({ mission, memory, setMemory, today }: Omit<Props, "progress
           <p className="mt-3 text-xs text-foreground/70">Checking again is for relearning only. It does not change the review date.</p>
         </div>
       )}
+      {checks && grade && rows && <div className="mt-4"><DataTable caption="Your result" columns={rows.columns} rows={rows.rows} /></div>}
 
       <div className="mt-6 border-t border-border pt-5">
         {cue ? <p className="rounded-xl border border-border bg-background p-3 text-sm leading-relaxed"><strong className="text-accent">Memory cue: </strong>{mission.cue}</p>
