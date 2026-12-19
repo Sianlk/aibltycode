@@ -100,7 +100,7 @@ export function ddlTask(t: Texts & { given: Block[]; checks: (tables: TableModel
 }
 
 // ---------- Grouped queries ----------
-const key = (row: Cell[]) => JSON.stringify(row);
+const key = (row: unknown) => JSON.stringify(row);
 export function groupTask(database: Database, solution: string, t: Texts): TypedTask {
   const table = Object.keys(database)[0];
   return {

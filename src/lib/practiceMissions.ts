@@ -4,8 +4,10 @@ import { OPS_MISSIONS } from "./practiceOpsMissions";
 import { runQuery, type Cell, type Database, type QueryResult } from "./practiceSql";
 import type { PredictQuestion } from "./practicePredict";
 import { windowMission } from "./practiceWindowMission";
+import type { TypedMission } from "./practiceTyped";
+import { CODE_MISSIONS } from "./practiceTypedCode";
 
-export type TrackId = "web" | "sql" | "erd" | "ops" | "access";
+export type TrackId = "web" | "sql" | "erd" | "ops" | "access" | "python" | "java";
 export type Check = { name: string; pass: boolean; detail: string };
 export type Slot = { id: string; label: string; options: { value: string; label: string }[] };
 type Base = { id: string; track: TrackId; title: string; level: "Starter" | "Stretch"; brief: string; goal: string; cue: string; hints: string[]; why: string };
@@ -14,7 +16,10 @@ export type SqlRun = { ok: true; columns: string[]; rows: Cell[][] } | { ok: fal
 // "window" marks a typed mission read by the window-function grammar, with a worked example to copy or retype.
 export type WindowLesson = { worked: string; compare: string; notes: string[]; references: { label: string; url: string }[]; intro: string; predict: PredictQuestion[]; picture: { rank: string; rowNumber: string; who: string; measure: string } };
 export type SqlMission = Base & { kind: "sql"; database: Database; solution: string; evaluate: (query: string) => Check[]; run: (query: string) => SqlRun; window?: WindowLesson };
-export type Mission = SlotMission | SqlMission;
+// Typed missions are read by the bounded practice readers in practiceTyped.ts.
+export type ClassicMission = SlotMission | SqlMission;
+export type Mission = ClassicMission | TypedMission;
+export const MAX_TYPED_INPUT = 700;
 
 export const TRACKS: { id: TrackId; title: string; summary: string }[] = [
   { id: "web", title: "Web & JavaScript", summary: "Accessible markup and loop logic, checked against test cases." },
@@ -22,6 +27,8 @@ export const TRACKS: { id: TrackId; title: string; summary: string }[] = [
   { id: "erd", title: "Visual ERD", summary: "Shape tables and relationships and watch the diagram respond." },
   { id: "ops", title: "Servers & Linux", summary: "Plan a safe change and set folder permissions on mock servers." },
   { id: "access", title: "Cloud access & defence", summary: "Scope access tightly and triage made-up sign-in alerts." },
+  { id: "python", title: "Python (typed)", summary: "Type small programs: variables, lists, conditions and loops." },
+  { id: "java", title: "Java (typed)", summary: "Type small programs: types, conditions and loops." },
 ];
 
 const pick = (labels: string[]) => labels.map(label => ({ value: label, label }));
@@ -238,12 +245,13 @@ const normalise: SlotMission = {
 };
 
 // New missions are appended so saved progress for earlier ones keeps its place and its key.
-export const MISSIONS: Mission[] = [signUp, basket, overdue, leeds, library, normalise, ...OPS_MISSIONS, windowMission];
+export const MISSIONS: Mission[] = [signUp, basket, overdue, leeds, library, normalise, ...OPS_MISSIONS, windowMission, ...CODE_MISSIONS];
 export const missionsFor = (track: TrackId) => MISSIONS.filter(mission => mission.track === track);
 export const passed = (checks: Check[]) => checks.length > 0 && checks.every(item => item.pass);
 
 export function evaluateMission(mission: Mission, input: MissionInput): Check[] {
   if (mission.kind === "sql") return mission.evaluate(input.query ?? "");
+  if (mission.kind === "typed") return (input.query ?? "").trim() ? mission.task.evaluate(input.query) : [];
   const answers = input.answers ?? {};
   if (mission.slots.some(slot => !slot.options.some(option => option.value === answers[slot.id]))) return [];
   return mission.evaluate(answers);
@@ -269,8 +277,8 @@ export function restoreProgress(raw: string | null): PracticeProgress {
       if (!saved || typeof saved !== "object") continue;
       const whole = (value: unknown, max: number) => (Number.isInteger(value) && (value as number) >= 0 ? Math.min(value as number, max) : 0);
       const input: MissionInput = {};
-      if (mission.kind === "sql") {
-        if (typeof saved.input?.query === "string") input.query = saved.input.query.slice(0, 300);
+      if (mission.kind !== "slots") {
+        if (typeof saved.input?.query === "string") input.query = saved.input.query.slice(0, mission.kind === "typed" ? mission.task.max : 300);
       } else {
         input.answers = {};
         for (const slot of mission.slots) {

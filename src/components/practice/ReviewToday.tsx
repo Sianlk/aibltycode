@@ -4,9 +4,10 @@ import { Check, Lightbulb, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { DataTable, SchemaTables, SlotVisual } from "@/components/practice/MissionVisuals";
 import { MAX_QUERY_LENGTH } from "@/lib/practiceSql";
-import { MISSIONS, evaluateMission, passed, type Check as MissionCheck, type Mission, type PracticeProgress, type Slot } from "@/lib/practiceMissions";
+import { MISSIONS, evaluateMission, passed, type Check as MissionCheck, type ClassicMission as Mission, type PracticeProgress, type Slot } from "@/lib/practiceMissions";
 import { GOAL_MAPS, INTERVALS, daysBetween, evidenceFor, goalCoverage, gradeReview, isDue, markAssisted, memorySummary, reviewKind, showDay, type Grade, type PracticeMemory, type ReviewKind } from "@/lib/practiceMemory";
 import { PredictFields, VerdictList, WindowEditor, WindowWorked } from "@/components/practice/WindowSql";
+import { TypedReviewCard } from "@/components/practice/TypedPractice";
 import { judgePrediction, typedAttempt, type TypedAttempt } from "@/lib/practicePredict";
 import { evaluateVariant, typedStage, typedStages, typedTransferFor, variantFor } from "@/lib/practiceTransfers";
 
@@ -188,7 +189,7 @@ export function ReviewToday({ progress, memory, setMemory, today, topicId }: Pro
         <p className="mt-2 text-xs text-foreground/70">Days change at midnight UTC. These counts describe what you have done in these {summary.total} missions. They are too few to predict any exam result, so no prediction is shown.</p>
       </section>
 
-      {mission && <ReviewCard key={mission.id} mission={mission} memory={memory} setMemory={setMemory} today={today} />}
+      {mission && (mission.kind === "typed" ? <TypedReviewCard key={mission.id} mission={mission} memory={memory} setMemory={setMemory} today={today} /> : <ReviewCard key={mission.id} mission={mission} memory={memory} setMemory={setMemory} today={today} />)}
 
       <section aria-labelledby="due-heading" className={card}>
         <h2 id="due-heading" className="font-bold">Due now ({summary.dueNow.length})</h2>

@@ -149,7 +149,7 @@ export function runGroup(database: Database, text: string): GroupRun {
     };
     const items: Item[] = [];
     do {
-      const item = aggregate() ?? (() => { const column = c.name("a column or a function such as COUNT(*)"); return { column, label: column }; })();
+      const item: Item = aggregate() ?? (() => { const column = c.name("a column or a function such as COUNT(*)"); return { column, label: column }; })();
       if (c.skip("AS")) item.alias = c.name("a name after AS");
       else if (c.peek()?.t === "id" && !c.is("FROM")) item.alias = c.name("a name");
       items.push(item);

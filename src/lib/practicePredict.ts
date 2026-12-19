@@ -19,17 +19,20 @@ export const PREDICT_KEY = "aiblty.practice-predictions.v1";
 export const PREDICT_VERSION = 1;
 export type PredictEntry = { skipped: boolean; answers: Record<string, string> };
 export type PredictState = { version: number; missions: Record<string, PredictEntry> };
-type Lesson = { id: string; window?: { predict: PredictQuestion[] } };
+// The window mission keeps its questions under "window"; typed missions carry them directly.
+type Lesson = { id: string; window?: { predict: PredictQuestion[] }; predict?: PredictQuestion[] };
+const questionsOf = (mission: Lesson): PredictQuestion[] | undefined => mission.window?.predict ?? mission.predict;
 
 export const freshPredictions = (): PredictState => ({ version: PREDICT_VERSION, missions: {} });
 // The first commitment stands: repeat clicks cannot rewrite a prediction after the answer is on screen.
 export function commitPrediction(state: PredictState, mission: Lesson, answers: Record<string, string>): PredictState {
-  if (!mission.window || state.missions[mission.id] || !judgePrediction(mission.window.predict, answers)) return state;
-  const kept = Object.fromEntries(mission.window.predict.map(question => [question.id, answers[question.id]]));
+  const questions = questionsOf(mission);
+  if (!questions || state.missions[mission.id] || !judgePrediction(questions, answers)) return state;
+  const kept = Object.fromEntries(questions.map(question => [question.id, answers[question.id]]));
   return { ...state, missions: { ...state.missions, [mission.id]: { skipped: false, answers: kept } } };
 }
 export function skipPrediction(state: PredictState, mission: Lesson): PredictState {
-  if (!mission.window || state.missions[mission.id]) return state;
+  if (!questionsOf(mission) || state.missions[mission.id]) return state;
   return { ...state, missions: { ...state.missions, [mission.id]: { skipped: true, answers: {} } } };
 }
 export function clearPrediction(state: PredictState, id: string): PredictState {
@@ -48,10 +51,11 @@ export function restorePredictions(raw: string | null, missions: Lesson[]): Pred
     if (typeof data !== "object" || data === null || data.version !== PREDICT_VERSION || typeof data.missions !== "object" || data.missions === null) return result;
     for (const mission of missions) {
       const entry = Object.prototype.hasOwnProperty.call(data.missions, mission.id) ? data.missions[mission.id] : null;
-      if (!mission.window || typeof entry !== "object" || entry === null) continue;
+      const questions = questionsOf(mission);
+      if (!questions || typeof entry !== "object" || entry === null) continue;
       if (entry.skipped === true) result.missions[mission.id] = { skipped: true, answers: {} };
-      else if (typeof entry.answers === "object" && entry.answers !== null && judgePrediction(mission.window.predict, entry.answers)) {
-        result.missions[mission.id] = { skipped: false, answers: Object.fromEntries(mission.window.predict.map(question => [question.id, String(entry.answers[question.id])])) };
+      else if (typeof entry.answers === "object" && entry.answers !== null && judgePrediction(questions, entry.answers)) {
+        result.missions[mission.id] = { skipped: false, answers: Object.fromEntries(questions.map(question => [question.id, String(entry.answers[question.id])])) };
       }
     }
   } catch { /* unreadable: start without predictions */ }

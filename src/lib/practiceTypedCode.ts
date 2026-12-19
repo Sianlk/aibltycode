@@ -2,6 +2,7 @@
 import { codeTask, htmlTask, mission, ok, predict, type TypedMission } from "./practiceTyped";
 import { labelOf, tags, textOf, within, type El } from "./practiceHtml";
 
+const says = (el: El | undefined, words: string) => !!el && textOf(el).toLowerCase().includes(words);
 const kids = (el: El, tag: string) => el.children.filter((child): child is El => typeof child !== "string" && child.tag === tag);
 
 // ---------- Python ----------
@@ -254,7 +255,7 @@ const landmarks = mission({
         ok("There is one header and one footer", tags(read.all, "header").length === 1 && tags(read.all, "footer").length === 1, "The banner and the small print are both announced as regions.", "Wrap the site name in <header> and the small print in <footer>, once each."),
         ok("The navigation region holds two real links", navs.length === 1 && links.length >= 2, "Both links are inside nav, each with an href and words to read.", navs.length !== 1 ? "Add exactly one <nav>." : "Put two <a href=\"…\">words</a> links inside the nav. A link needs an href to be a link."),
         ok("There is exactly one main region", mains.length === 1, "“Skip to main content” has somewhere to land.", mains.length ? "A page has one main region. Keep a single <main>." : "Add a <main> around the page's real content."),
-        ok("The one main heading is an h1 inside main", h1s.length === 1 && within(h1s[0], "main") && !!textOf(h1s[0]), "People who jump by headings land on it first.", h1s.length !== 1 ? "Use exactly one <h1> for the page's main heading." : "Move the <h1> inside <main> and give it words."),
+        ok("The one main heading is an h1 inside main", h1s.length === 1 && within(h1s[0], "main") && says(h1s[0], "fly with us"), "People who jump by headings land on “Fly with us” first.", h1s.length !== 1 ? "Use exactly one <h1> for the page's main heading." : !within(h1s[0], "main") ? "Move the <h1> inside <main>." : "The main heading for this page is “Fly with us”."),
       ];
     },
     why: "Meaningful elements give the page a map for free. The look does not change at all, but the outline above goes from empty to four named regions.",
@@ -271,7 +272,7 @@ const landmarks = mission({
       const alt = img?.attrs.alt?.trim() ?? "";
       const list = tags(read.all, "ol")[0];
       return [
-        ok("The card is an article with an h2 title", !!article && tags(read.all, "h2").some(h => within(h, "article") && textOf(h)), "The card stands on its own and has a heading.", article ? "Give the card a title in an <h2> inside the article." : "Wrap the whole card in <article>."),
+        ok("The card is an article with an h2 title", !!article && tags(read.all, "h2").some(h => within(h, "article") && says(h, "seeded loaf")), "The card stands on its own and has a heading.", article ? "Give the card its title, Seeded loaf, in an <h2> inside the article." : "Wrap the whole card in <article>."),
         ok("The photo has alt text that describes it", !!img && alt.length >= 6 && !/\.(jpe?g|png|gif|webp)$/i.test(alt) && !/^(image|photo|picture)$/i.test(alt), "Someone who cannot see the photo still learns what it shows.", !img ? "Add the photo with <img src=\"loaf.jpg\" alt=\"…\">." : img.attrs.alt === undefined ? "The img has no alt, so a screen reader reads out the file name." : !alt ? "Empty alt is for decoration. This photo carries information, so describe it." : "Describe what the photo shows, not its file name or the word “image”."),
         ok("The steps are an ordered list of three items", !!list && kids(list, "li").length === 3 && within(list, "article"), "Announced as a numbered list of 3 items.", tags(read.all, "ul").length ? "A <ul> says the order does not matter. Steps need <ol>." : "Put the three steps in <ol> with one <li> each, inside the article."),
       ];
@@ -301,7 +302,7 @@ const htmlForm = mission({
       const button = tags(read.all, "button").find(b => within(b, "form"));
       return [
         ok("The field and button are inside one form", tags(read.all, "form").length === 1 && !!input && within(input, "form") && !!button, "Pressing Enter in the box submits the form.", "Put the input and a <button> inside a single <form>."),
-        ok("The box is announced with its name", !!input && !!labelOf(read.all, input), `Announced as “${input ? labelOf(read.all, input) : ""}, edit box”.`, tags(read.all, "label").length ? "The label is not tied to the input. Its for must equal the input's id (or wrap the input inside the label)." : "Add a <label> for the box."),
+        ok("The box is announced with its name", !!input && labelOf(read.all, input).toLowerCase().includes("email"), `Announced as “${input ? labelOf(read.all, input) : ""}, edit box”.`, input && labelOf(read.all, input) ? "The label is tied to the box, but this field's name is “Email address”." : tags(read.all, "label").length ? "The label is not tied to the input. Its for must equal the input's id (or wrap the input inside the label)." : "Add a <label> for the box."),
         ok("A phone shows the email keyboard", input?.attrs.type === "email", "type=\"email\" gives the @ keyboard and a basic format check.", "Set the input's type to email."),
         ok("The submit control is a real button with words", !!button && !!textOf(button) && (button.attrs.type ?? "submit") === "submit", "Reachable with Tab, and Enter or Space presses it.", !button ? "A div or a link is not a submit control. Use <button>." : !textOf(button) ? "Give the button words to announce." : "type=\"button\" does not submit the form. Leave the type off, or use submit."),
       ];
@@ -318,7 +319,7 @@ const htmlForm = mission({
       const set = tags(read.all, "fieldset")[0];
       const radios = tags(read.all, "input").filter(i => i.attrs.type === "radio");
       return [
-        ok("The question is the legend of a fieldset", !!set && kids(set, "legend").some(l => textOf(l)), "The question is announced along with each answer.", set ? "Put the question in a <legend> as the fieldset's first child." : "Wrap the two answers in a <fieldset>."),
+        ok("The question is the legend of a fieldset", !!set && kids(set, "legend").some(l => says(l, "visit")), "The question is announced along with each answer.", set ? "Put the question in a <legend> as the fieldset's first child." : "Wrap the two answers in a <fieldset>."),
         ok("There are two radio buttons inside the group", radios.length === 2 && radios.every(r => within(r, "fieldset")), "Two answers, both inside the group.", "Add two <input type=\"radio\"> inside the fieldset."),
         ok("Both share one name, so only one can be chosen", radios.length === 2 && !!radios[0].attrs.name && radios[0].attrs.name === radios[1].attrs.name, "Choosing one clears the other.", "Give both radios the same name value."),
         ok("Each answer has its own label", radios.length === 2 && radios.every(r => labelOf(read.all, r)) && labelOf(read.all, radios[0]) !== labelOf(read.all, radios[1]), "Announced as “Yes, radio button” and “No, radio button”.", "Tie a different label to each radio with matching for and id (ids must differ)."),

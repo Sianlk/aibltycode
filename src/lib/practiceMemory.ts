@@ -1,6 +1,6 @@
 // Pure rules for Review Today: a spaced schedule in UTC days, evidence levels and
 // local backup. Additive to the version 1 progress save, which this never rewrites.
-import { MISSIONS, PRACTICE_VERSION, restoreProgress, type PracticeProgress } from "./practiceMissions";
+import { MAX_TYPED_INPUT, MISSIONS, PRACTICE_VERSION, restoreProgress, type PracticeProgress } from "./practiceMissions";
 import { GOAL_MAPS, goalAreas, type GoalMap } from "./practiceGoals";
 import { hasTransfer } from "./practiceTransfers";
 
@@ -121,7 +121,7 @@ function progressProblem(data: unknown): string | null {
     if (!known(id)) return `it names a mission this version does not have (${id.slice(0, 40)})`;
     if (!plain(entry) || typeof entry.solved !== "boolean" || !whole(entry.attempts, 999) || !whole(entry.hints, 3) || !plain(entry.input)) return `the entry for ${id} is malformed`;
     const { answers, query } = entry.input;
-    if (query !== undefined && (typeof query !== "string" || query.length > 300)) return `the saved query for ${id} is malformed`;
+    if (query !== undefined && (typeof query !== "string" || query.length > (MISSIONS.find(mission => mission.id === id)?.kind === "typed" ? MAX_TYPED_INPUT : 300))) return `the saved query for ${id} is malformed`;
     if (answers !== undefined && (!plain(answers) || Object.values(answers).some(value => typeof value !== "string" || value.length > 40))) return `the saved choices for ${id} are malformed`;
   }
   return null;

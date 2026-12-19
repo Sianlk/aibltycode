@@ -1,6 +1,6 @@
 // Original transfer problems for Review Today: the same idea as a mission, moved to
 // new made-up data and context. Fixed choices only; nothing here is stored as an answer.
-import type { Check, Slot } from "./practiceMissions";
+import { MISSIONS, type Check, type Slot } from "./practiceMissions";
 import { TOPN_TRANSFER } from "./practiceTopNMission";
 import { WINDOW_TRANSFER, type TypedTransfer } from "./practiceWindowMission";
 
@@ -110,7 +110,8 @@ export const TYPED_TRANSFERS: TypedTransfer[] = [WINDOW_TRANSFER, TOPN_TRANSFER]
 export const typedStages = (missionId: string) => TYPED_TRANSFERS.filter(item => item.missionId === missionId);
 export const typedStage = (missionId: string, applied = 0) => Math.max(0, Math.min(Number.isInteger(applied) ? applied : 0, typedStages(missionId).length - 1));
 export const typedTransferFor = (missionId: string, applied = 0): TypedTransfer | undefined => typedStages(missionId)[typedStage(missionId, applied)];
-export const hasTransfer = (missionId: string) => !!variantFor(missionId) || !!typedTransferFor(missionId);
+// Every typed mission carries its own fresh problem.
+export const hasTransfer = (missionId: string) => !!variantFor(missionId) || !!typedTransferFor(missionId) || MISSIONS.some(mission => mission.id === missionId && mission.kind === "typed");
 
 export function evaluateVariant(item: TransferVariant, answers: Record<string, string>): Check[] {
   if (item.questions.some(q => !q.choices.some(([value]) => value === answers[q.id]))) return [];

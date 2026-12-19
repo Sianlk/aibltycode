@@ -7,3 +7,6 @@
 - [ ] Physical Android/WebView and TalkBack QA waits on real device access; no native performance claims.
 - [ ] Separate next batch: real per-course mastery projects (not implemented in this visual-game iteration).
 - Existing catalog content gaps remain documented in docs/CATALOG_PRACTICE_COVERAGE.md.
+- [x] Slice 1: mount the 11 typed coding missions (Python, Java, HTML, JavaScript) in /practice with predict, worked retype, check, fresh problem, review and backups; commit with tests.
+- [ ] Slice 2: Build Bench on /practice with six interactive exercises (RAM seating, DDR mismatch, series circuit, reversed LED, two PCs through a switch, subnet ping repair); commit with tests.
+- [ ] If time: wire the read-only terminal, table-definition and business-flow readers into typed exercises.

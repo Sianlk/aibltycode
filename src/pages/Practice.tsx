@@ -1,23 +1,24 @@
 import { useEffect, useRef, useState } from "react";
 import { Helmet } from "react-helmet-async";
 import { Link, useSearchParams } from "react-router-dom";
-import { ArrowLeft, Check, CircleDashed, EyeOff, Database, Lightbulb, Network, RotateCcw, Code2, Server, ShieldCheck, X } from "lucide-react";
+import { ArrowLeft, Check, CircleDashed, EyeOff, Database, Lightbulb, Network, RotateCcw, Code2, Server, ShieldCheck, X, FileCode2, Coffee } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { BackupPanel } from "@/components/practice/BackupPanel";
 import { GoalMaps } from "@/components/practice/GoalMaps";
 import { DataTable, SchemaTables, SlotVisual } from "@/components/practice/MissionVisuals";
 import { ReviewToday } from "@/components/practice/ReviewToday";
+import { TypedPanel } from "@/components/practice/TypedPractice";
 import { PredictReveal, PredictStep, WindowEditor, WindowQuery } from "@/components/practice/WindowSql";
 import { MEMORY_KEY, enrol, freshMemory, isDue, memorySummary, migrateMemory, restoreMemory, showDay, utcDay, type PracticeMemory } from "@/lib/practiceMemory";
 import { PREDICT_KEY, clearPrediction, commitPrediction, freshPredictions, restorePredictions, revealed, skipPrediction, type PredictState } from "@/lib/practicePredict";
 import { MAX_QUERY_LENGTH } from "@/lib/practiceSql";
 import {
   MISSIONS, PRACTICE_KEY, TRACKS, freshProgress, missionProgress, missionsFor, passed, recordAttempt, resetMission, restoreProgress,
-  revealHint, saveInput, solvedCount, type Check as MissionCheck, type Mission, type MissionInput, type PracticeProgress, type SqlRun,
+  revealHint, saveInput, solvedCount, type Check as MissionCheck, type ClassicMission as Mission, type MissionInput, type PracticeProgress, type SqlRun,
 } from "@/lib/practiceMissions";
 
 const focus = "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background";
-const icons = { web: Code2, sql: Database, erd: Network, ops: Server, access: ShieldCheck };
+const icons = { web: Code2, sql: Database, erd: Network, ops: Server, access: ShieldCheck, python: FileCode2, java: Coffee };
 
 function ready(mission: Mission, input: MissionInput) {
   return mission.kind === "sql" ? !!input.query?.trim() : mission.slots.every(slot => input.answers?.[slot.id]);
@@ -244,7 +245,8 @@ export default function Practice() {
               <p className="mt-3 leading-relaxed text-foreground/80">This mission is due for review (since {showDay(memory.topics[mission.id].due)}). Your saved answer stays hidden until you have tried it from memory.</p>
               <Button asChild className={`mt-4 min-h-12 w-full ${focus}`}><Link to={`/practice?view=review&topic=${mission.id}`}>Review it now</Link></Button>
             </section>
-          ) : <MissionPanel mission={mission} progress={progress} update={updateProgress} predictions={predictions} setPredictions={setPredictions} />}
+          ) : mission.kind === "typed" ? <TypedPanel mission={mission} progress={progress} update={updateProgress} predictions={predictions} setPredictions={setPredictions} />
+            : <MissionPanel mission={mission} progress={progress} update={updateProgress} predictions={predictions} setPredictions={setPredictions} />}
         </div></>}
 
         <BackupPanel progress={progress} memory={memory} replace={(nextProgress, nextMemory) => { setProgress(nextProgress); setMemory(migrateMemory(nextMemory, nextProgress, today)); }} />
