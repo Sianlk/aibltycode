@@ -4,6 +4,8 @@ import { Link, useSearchParams } from "react-router-dom";
 import { ArrowLeft, Check, CircleDashed, EyeOff, Database, Lightbulb, Network, RotateCcw, Code2, Server, ShieldCheck, X, FileCode2, Coffee } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { BackupPanel } from "@/components/practice/BackupPanel";
+import { BuildBench } from "@/components/practice/BuildBench";
+import { BENCH_KEY, freshBench, restoreBench, type BenchProgress } from "@/lib/practiceBench";
 import { GoalMaps } from "@/components/practice/GoalMaps";
 import { DataTable, SchemaTables, SlotVisual } from "@/components/practice/MissionVisuals";
 import { ReviewToday } from "@/components/practice/ReviewToday";
@@ -169,7 +171,10 @@ export default function Practice() {
   const [predictions, setPredictions] = useState<PredictState>(() => {
     try { return restorePredictions(localStorage.getItem(PREDICT_KEY), MISSIONS); } catch { return freshPredictions(); }
   });
-  const view = params.get("view") === "review" ? "review" : params.get("view") === "goals" ? "goals" : "missions";
+  const [bench, setBench] = useState<BenchProgress>(() => {
+    try { return restoreBench(localStorage.getItem(BENCH_KEY)); } catch { return freshBench(); }
+  });
+  const view = params.get("view") === "review" ? "review" : params.get("view") === "goals" ? "goals" : params.get("view") === "bench" ? "bench" : "missions";
   const due = memorySummary(progress, memory, today).dueNow.length;
   const hidden = isDue(memory.topics[mission.id], today);
   // A newly solved mission joins the review queue for the next day.
@@ -187,6 +192,10 @@ export default function Practice() {
     catch { setStorageAvailable(false); }
   }, [memory]);
   useEffect(() => {
+    try { localStorage.setItem(BENCH_KEY, JSON.stringify(bench)); }
+    catch { setStorageAvailable(false); }
+  }, [bench]);
+  useEffect(() => {
     try { localStorage.setItem(PREDICT_KEY, JSON.stringify(predictions)); }
     catch { setStorageAvailable(false); }
   }, [predictions]);
@@ -203,14 +212,15 @@ export default function Practice() {
         <p className="mt-3 text-foreground/80">Hands-on missions with made-up data. Try, check, adjust — nothing here can break anything.</p>
         <p className="mt-4 rounded-2xl border border-border bg-card p-4 text-sm" role="status"><strong className="text-2xl">{solvedCount(progress)}</strong> of {MISSIONS.length} missions solved</p>
 
-        <nav aria-label="Practice views" className="mt-4 grid grid-cols-3 gap-2">
-          {([["missions", "Missions", "/practice"], ["review", `Review today (${due})`, "/practice?view=review"], ["goals", "Goal maps", "/practice?view=goals"]] as const).map(([id, label, to]) => (
+        <nav aria-label="Practice views" className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-4">
+          {([["missions", "Missions", "/practice"], ["review", `Review today (${due})`, "/practice?view=review"], ["bench", "Build Bench", "/practice?view=bench"], ["goals", "Goal maps", "/practice?view=goals"]] as const).map(([id, label, to]) => (
             <Link key={id} to={to} aria-current={view === id ? "page" : undefined} className={`flex min-h-11 items-center justify-center rounded-xl border px-2 py-2 text-center text-sm font-bold ${view === id ? "border-primary bg-primary/15" : "border-border bg-card"} ${focus}`}>{label}</Link>
           ))}
         </nav>
 
         {view === "review" && <ReviewToday progress={progress} memory={memory} setMemory={setMemory} today={today} topicId={params.get("topic")} />}
         {view === "goals" && <GoalMaps progress={progress} memory={memory} />}
+        {view === "bench" && <BuildBench progress={bench} update={setBench} buildId={params.get("build")} />}
 
         {view === "missions" && <><nav aria-label="Practice tracks" className="mt-6 grid gap-3 sm:grid-cols-3">
           {TRACKS.map(track => {
@@ -252,11 +262,11 @@ export default function Practice() {
         <BackupPanel progress={progress} memory={memory} replace={(nextProgress, nextMemory) => { setProgress(nextProgress); setMemory(migrateMemory(nextMemory, nextProgress, today)); }} />
 
         <footer className="mt-6 text-center text-xs leading-relaxed text-foreground/80">
-          <p>Progress and review dates are saved on this device only · No account needed · No course XP changes</p>
+          <p>Progress, bench builds and review dates are saved on this device only · No account needed · No course XP changes</p>
           {!storageAvailable && <p role="status" className="mt-2 text-warning">Device storage is unavailable. You can still practise, but progress will not survive a refresh.</p>}
           <div className="mt-3 flex flex-wrap justify-center gap-2">
             {confirming ? <>
-              <Button variant="destructive" className={`min-h-11 ${focus}`} onClick={() => { setProgress(freshProgress()); setMemory(freshMemory()); setPredictions(freshPredictions()); setConfirming(false); }}>Yes, clear all practice progress and reviews</Button>
+              <Button variant="destructive" className={`min-h-11 ${focus}`} onClick={() => { setProgress(freshProgress()); setMemory(freshMemory()); setPredictions(freshPredictions()); setBench(freshBench()); setConfirming(false); }}>Yes, clear all practice progress and reviews</Button>
               <Button variant="outline" className={`min-h-11 ${focus}`} onClick={() => setConfirming(false)}>Keep my progress</Button>
             </> : <Button variant="ghost" className={`min-h-11 ${focus}`} onClick={() => setConfirming(true)}>Reset all practice progress and reviews</Button>}
           </div>
