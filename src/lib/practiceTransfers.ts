@@ -1,6 +1,7 @@
 // Original transfer problems for Review Today: the same idea as a mission, moved to
 // new made-up data and context. Fixed choices only; nothing here is stored as an answer.
 import type { Check, Slot } from "./practiceMissions";
+import { TOPN_TRANSFER } from "./practiceTopNMission";
 import { WINDOW_TRANSFER, type TypedTransfer } from "./practiceWindowMission";
 
 // [value, label, misconception]. The one option with no misconception is the right one.
@@ -103,8 +104,12 @@ export const TRANSFERS: TransferVariant[] = [
 
 export const variantFor = (missionId: string) => TRANSFERS.find(item => item.missionId === missionId);
 // Typed transfers are written as a query against new made-up rows instead of chosen from options.
-export const TYPED_TRANSFERS: TypedTransfer[] = [WINDOW_TRANSFER];
-export const typedTransferFor = (missionId: string) => TYPED_TRANSFERS.find(item => item.missionId === missionId);
+// A mission's typed problems are stages in this order. A later stage is offered only once the one before it
+// has been applied (an unaided first-try pass), so it uses the existing "applied" count and needs no new saved state.
+export const TYPED_TRANSFERS: TypedTransfer[] = [WINDOW_TRANSFER, TOPN_TRANSFER];
+export const typedStages = (missionId: string) => TYPED_TRANSFERS.filter(item => item.missionId === missionId);
+export const typedStage = (missionId: string, applied = 0) => Math.max(0, Math.min(Number.isInteger(applied) ? applied : 0, typedStages(missionId).length - 1));
+export const typedTransferFor = (missionId: string, applied = 0): TypedTransfer | undefined => typedStages(missionId)[typedStage(missionId, applied)];
 export const hasTransfer = (missionId: string) => !!variantFor(missionId) || !!typedTransferFor(missionId);
 
 export function evaluateVariant(item: TransferVariant, answers: Record<string, string>): Check[] {

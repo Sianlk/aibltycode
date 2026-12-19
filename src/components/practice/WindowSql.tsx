@@ -12,14 +12,14 @@ const option = "flex min-h-11 cursor-pointer items-center gap-2 rounded-xl borde
 
 // Typed editor for the window-function grammar. The text is only read into a small model; it is never run.
 // It reports whether the text reads as a query, never what the query returns.
-export function WindowEditor({ id, value, onChange, database, onOutsideText }: { id: string; value: string; onChange: (next: string) => void; database: Database; onOutsideText?: () => void }) {
-  const draft = readDraft(database, value);
+export function WindowEditor({ id, value, onChange, database, onOutsideText, max = MAX_WINDOW_QUERY, read }: { id: string; value: string; onChange: (next: string) => void; database: Database; onOutsideText?: () => void; max?: number; read?: (query: string) => { state: string; message: string } }) {
+  const draft = read ? read(value) : readDraft(database, value);
   const tone = draft.state === "ready" ? "border-success/50" : "border-border";
   return (
     <div>
       <label htmlFor={id} className="mb-2 block text-sm font-semibold">Your query</label>
       <textarea
-        id={id} value={value} rows={7} maxLength={MAX_WINDOW_QUERY} spellCheck={false} autoCapitalize="off" autoCorrect="off" autoComplete="off"
+        id={id} value={value} rows={7} maxLength={max} spellCheck={false} autoCapitalize="off" autoCorrect="off" autoComplete="off"
         aria-describedby={`${id}-reading ${id}-help`} placeholder="SELECT ..."
         onChange={event => onChange(event.target.value)}
         onPaste={() => onOutsideText?.()} onDrop={() => onOutsideText?.()}
@@ -27,7 +27,7 @@ export function WindowEditor({ id, value, onChange, database, onOutsideText }: {
         className={`w-full rounded-xl border border-border bg-background p-3 font-mono text-sm leading-relaxed ${focus}`}
       />
       <p id={`${id}-reading`} data-state={draft.state} className={`mt-2 rounded-xl border bg-background p-3 text-sm leading-relaxed ${tone}`}><strong>Reading as you type: </strong>{draft.message}</p>
-      <p id={`${id}-help`} className="mt-1 text-xs text-foreground/70">{value.length} of {MAX_WINDOW_QUERY} characters. Upper or lower case, spaces and new lines are all fine. Tab moves to the next control and Ctrl+Enter checks. Typing speed is never measured.</p>
+      <p id={`${id}-help`} className="mt-1 text-xs text-foreground/70">{value.length} of {max} characters. Upper or lower case, spaces and new lines are all fine. Tab moves to the next control and Ctrl+Enter checks. Typing speed is never measured.</p>
     </div>
   );
 }

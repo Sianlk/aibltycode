@@ -173,7 +173,11 @@ export const windowMission: SqlMission = {
 };
 
 // ---------- Typed transfer: two divisions, new names and scores ----------
-export type TypedTransfer = { predict: PredictQuestion[]; id: string; missionId: string; title: string; scenario: string; goal: string; why: string; database: Database; task: WindowTask; solution: string; evaluate: (query: string) => Check[]; run: (query: string) => SqlRun };
+export type TypedTransfer = {
+  predict: PredictQuestion[]; id: string; missionId: string; title: string; scenario: string; goal: string; why: string; database: Database; task?: WindowTask; solution: string; evaluate: (query: string) => Check[]; run: (query: string) => SqlRun;
+  // Optional parts for a later stage that has its own reader: heading label, dialect note, editor limits and live reading, a second result table and closing notes.
+  label?: string; note?: string; max?: number; read?: (query: string) => { state: string; message: string }; extra?: (query: string) => { caption: string; columns: string[]; rows: (string | number | boolean)[][] } | null; after?: string[]; references?: { label: string; url: string }[];
+};
 export const LEAGUE_TASK: WindowTask = {
   database: LEAGUE_DB, table: "results", who: "runner", show: ["runner", "division", "points"], measure: "points", partition: ["division"], tieBreak: "runner_id", group: "league",
   rank: { name: "Places restart in each division, and level runners share a place", good: "North reads 1, 1, 3, 4 and South reads 1, 2, 2, 4.", expected: [2, 1, 4, 3, 2, 1, 1, 4] },
