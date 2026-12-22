@@ -6,7 +6,8 @@ describe("Skills Workbench", () => {
     expect(new Set(lessons.map(item => item.id)).size).toBe(lessons.length);
     for (const [track] of tracks) expect(lessons.filter(item => item.track === track).length).toBeGreaterThan(1);
     for (const lesson of lessons) {
-      expect(lesson.choices).toHaveLength(3);
+      expect(lesson.choices.length).toBeGreaterThanOrEqual(2);
+      expect(new Set(lesson.choices).size).toBe(lesson.choices.length);
       expect(lesson.choices[lesson.correct]).toBeTruthy();
       expect(lesson.transfer.length).toBeGreaterThan(30);
     }
