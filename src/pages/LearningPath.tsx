@@ -1,5 +1,5 @@
 import { motion } from "framer-motion";
-import { useNavigate } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { useEffect } from "react";
 import { Header } from "@/components/layout/Header";
 import { Button } from "@/components/ui/button";
@@ -58,6 +58,7 @@ export default function LearningPath() {
       <Header />
 
       <main className="container mx-auto px-4 py-6 max-w-4xl" id="main-content">
+        <Link to="/skills-workbench" className="mb-5 block w-fit font-semibold text-primary underline">Practise in the Skills Workbench</Link>
         <motion.header
           initial={{ y: -12, opacity: 0 }}
           animate={{ y: 0, opacity: 1 }}
