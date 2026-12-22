@@ -1,12 +1,6 @@
 name: Mobile Release & Google Play Publish
 
 on:
-  push:
-    branches:
-      - main
-      - build/aibltycode-complete-2026-08-30
-    tags:
-      - 'v*'
   workflow_dispatch:
     inputs:
       platform:
@@ -24,7 +18,7 @@ on:
       publish_android:
         description: 'Upload the signed AAB to Google Play'
         required: true
-        default: true
+        default: false
         type: boolean
 
 permissions:
@@ -32,9 +26,11 @@ permissions:
 
 jobs:
   android:
-    if: github.event_name == 'push' || github.event.inputs.platform == 'all' || github.event.inputs.platform == 'android'
+    if: github.event.inputs.platform == 'all' || github.event.inputs.platform == 'android'
     runs-on: ubuntu-latest
     env:
+      VITE_PRACTICE_HUB_ENABLED: "true"
+      AIBLTY_EXPECTED_BACKEND_ORIGIN: ${{ vars.AIBLTY_EXPECTED_BACKEND_ORIGIN }}
       VITE_SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL }}
       VITE_SUPABASE_PUBLISHABLE_KEY: ${{ secrets.VITE_SUPABASE_PUBLISHABLE_KEY }}
       ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
@@ -43,7 +39,6 @@ jobs:
       ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
       GOOGLE_PLAY_SERVICE_ACCOUNT_JSON: ${{ secrets.GOOGLE_PLAY_SERVICE_ACCOUNT_JSON }}
       ANDROID_VERSION_CODE: ${{ github.run_number }}
-      COMMIT_MESSAGE: ${{ github.event.head_commit.message }}
     steps:
       - uses: actions/checkout@v6
 
@@ -51,23 +46,9 @@ jobs:
         id: release
         shell: bash
         run: |
-          if [[ "${GITHUB_REF}" == refs/tags/v* ]]; then
-            echo "version_name=${GITHUB_REF_NAME#v}" >> "$GITHUB_OUTPUT"
-            echo "track=production" >> "$GITHUB_OUTPUT"
-            echo "publish=true" >> "$GITHUB_OUTPUT"
-          elif [[ "${GITHUB_REF}" == "refs/heads/main" && "${COMMIT_MESSAGE}" == *"[play-release]"* ]]; then
-            echo "version_name=1.0.${GITHUB_RUN_NUMBER}" >> "$GITHUB_OUTPUT"
-            echo "track=production" >> "$GITHUB_OUTPUT"
-            echo "publish=true" >> "$GITHUB_OUTPUT"
-          elif [[ "${GITHUB_EVENT_NAME}" == "workflow_dispatch" ]]; then
-            echo "version_name=1.0.${GITHUB_RUN_NUMBER}" >> "$GITHUB_OUTPUT"
-            echo "track=${{ github.event.inputs.track || 'internal' }}" >> "$GITHUB_OUTPUT"
-            echo "publish=${{ github.event.inputs.publish_android || 'false' }}" >> "$GITHUB_OUTPUT"
-          else
-            echo "version_name=1.0.${GITHUB_RUN_NUMBER}" >> "$GITHUB_OUTPUT"
-            echo "track=internal" >> "$GITHUB_OUTPUT"
-            echo "publish=false" >> "$GITHUB_OUTPUT"
-          fi
+          echo "version_name=1.0.${GITHUB_RUN_NUMBER}" >> "$GITHUB_OUTPUT"
+          echo "track=${{ inputs.track }}" >> "$GITHUB_OUTPUT"
+          echo "publish=${{ inputs.publish_android }}" >> "$GITHUB_OUTPUT"
 
       - name: Report credential readiness without exposing secrets
         shell: bash
@@ -112,6 +93,9 @@ jobs:
 
       - name: Install verified dependencies
         run: npm ci
+
+      - name: Check approved release backend
+        run: node scripts/check-release-runtime.mjs
 
       - name: Run complete release gate
         run: npm run verify
@@ -174,8 +158,10 @@ jobs:
 
   ios-verification:
     if: github.event_name == 'workflow_dispatch' && (github.event.inputs.platform == 'all' || github.event.inputs.platform == 'ios')
-    runs-on: macos-latest
+    runs-on: macos-26
     env:
+      VITE_PRACTICE_HUB_ENABLED: "true"
+      AIBLTY_EXPECTED_BACKEND_ORIGIN: ${{ vars.AIBLTY_EXPECTED_BACKEND_ORIGIN }}
       VITE_SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL }}
       VITE_SUPABASE_PUBLISHABLE_KEY: ${{ secrets.VITE_SUPABASE_PUBLISHABLE_KEY }}
     steps:
@@ -190,8 +176,13 @@ jobs:
           node-version: '22'
           cache: npm
       - run: npm ci
+      - name: Check approved release backend and iOS SDK
+        run: |
+          node scripts/check-release-runtime.mjs
+          xcodebuild -version
+          xcrun --sdk iphoneos --show-sdk-version | grep -E '^(2[6-9]|[3-9][0-9])\.'
       - name: Build web and sync iOS
         run: npm run build:ios
       - name: Verify native iOS project without App Store signing
         run: |
-          xcodebuild -workspace ios/App/App.xcworkspace -scheme App -configuration Release -sdk iphonesimulator CODE_SIGNING_ALLOWED=NO build
+          xcodebuild -project ios/App/App.xcodeproj -scheme App -configuration Release -destination 'generic/platform=iOS Simulator' CODE_SIGNING_ALLOWED=NO build

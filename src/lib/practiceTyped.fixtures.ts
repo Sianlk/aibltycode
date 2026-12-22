@@ -1,0 +1,23 @@
+// Reference answers used only by tests. Not imported by the app, so they are not shipped to learners.
+export const TYPED_ANSWERS: Record<string, { task: string; fresh: string }> = {
+  "py-variables": { task: "total = tickets * price\nprint(total)", fresh: "share = bill / people\nprint(share)" },
+  "py-lists": { task: 'bag.append("water")\nprint(bag[0])\nprint(len(bag))', fresh: 'print(queue[len(queue) - 1])\nqueue.append("Di")\nprint(len(queue))' },
+  "py-conditions": { task: 'if age < 12:\n    print("child")\nelif age < 18:\n    print("teen")\nelse:\n    print("adult")', fresh: 'if weight <= 2:\n    print("light")\nelif weight <= 10:\n    print("medium")\nelse:\n    print("heavy")' },
+  "py-loops": { task: "total = 0\nfor s in steps:\n    total += s\nprint(total)", fresh: "count = 0\nfor t in temps:\n    if t < 0:\n        count += 1\nprint(count)" },
+  "java-types": { task: 'int boxes = 12;\ndouble price = 2.5;\nString item = "pens";\nboolean inStock = true;\nSystem.out.println(boxes * price);', fresh: "double exact = fare;\ndouble share = exact / riders;\nSystem.out.println(share);" },
+  "java-conditions": { task: 'if (age >= 12 && hasCard) {\n  System.out.println("enter");\n} else {\n  System.out.println("wait");\n}', fresh: 'if (total >= 50 || member) { System.out.println("free"); } else { System.out.println("paid"); }' },
+  "java-loops": { task: 'for (int i = start; i >= 1; i--) {\n  System.out.println(i);\n}\nSystem.out.println("go");', fresh: "int sum = 0;\nfor (int i = 2; i <= last; i += 2) {\n  sum += i;\n}\nSystem.out.println(sum);" },
+  "html-landmarks": { task: '<header>Kite Corner</header>\n<nav><a href="/">Home</a> <a href="/events">Events</a></nav>\n<main><h1>Fly with us</h1></main>\n<footer>Meets Sundays</footer>', fresh: '<article>\n<h2>Seeded loaf</h2>\n<img src="loaf.jpg" alt="A sliced seeded loaf on a board">\n<ol><li>Mix the dough.</li><li>Rest for an hour.</li><li>Bake until golden.</li></ol>\n</article>' },
+  "html-form": { task: '<form>\n<label for="email">Email address</label>\n<input type="email" id="email">\n<button>Subscribe</button>\n</form>', fresh: '<fieldset>\n<legend>Was your visit good?</legend>\n<input type="radio" name="visit" id="yes"> <label for="yes">Yes</label>\n<input type="radio" name="visit" id="no"> <label for="no">No</label>\n</fieldset>' },
+  "js-conditions": { task: 'if (level < 20) {\n  console.log("low");\n} else if (level < 80) {\n  console.log("ok");\n} else {\n  console.log("full");\n}', fresh: 'if (stock === 0) { console.log("sold out") } else if (stock === 1) { console.log("last one") } else { console.log("in stock") }' },
+  "js-loop": { task: "let total = 0;\nfor (const tip of tips) {\n  total += tip;\n}\nconsole.log(total);", fresh: "let best = 0\nfor (const word of words) {\n  if (word.length > best) {\n    best = word.length\n  }\n}\nconsole.log(best)" },
+  "sh-navigate": { task: "cd reports\nls\ncat march.txt", fresh: "cd /srv/museum/exhibits/roman\npwd\nhead -n 2 coins.txt" },
+  "cmd-navigate": { task: "cd Documents\ndir\ntype notes.txt", fresh: 'cd C:\\Shop\\Orders\\2026\nfind /c "LATE" june.txt' },
+  "ps-navigate": { task: "Set-Location Projects\nGet-ChildItem\nGet-Content readme.txt -TotalCount 2", fresh: 'Set-Location C:\\Cafe\\Rotas\nSelect-String -Pattern "Friday" -Path rota.txt' },
+  "ps-services": { task: "Get-Service | Where-Object Status -eq Stopped", fresh: "Get-Service | Where-Object StartType -eq Disabled\nGet-Service -Name LabelPrinter" },
+  "sh-perms": { task: "cd /srv/club\nid\nls -l\ncat rota.txt\ncat notice.txt", fresh: "cd /srv/cafe\nid\nls -l\ncd recipes\ncat soup.txt" },
+  "sh-logs": { task: "cd /var/log/fernhall\ngrep -c FAILED auth.log\ngrep adm-kai auth.log", fresh: "cd /var/log/kiosk\ngrep -c -i denied door.log\ngrep B-204 door.log" },
+  "sql-types": { task: "CREATE TABLE members (member_id INT PRIMARY KEY, name VARCHAR(40) NOT NULL, phone VARCHAR(15), joined DATE, fee DECIMAL(5,2))", fresh: "create table parcels (\n  parcel_id int primary key,\n  postcode varchar(8),\n  weight_kg decimal(4,1),\n  sent date,\n  fragile bit\n);" },
+  "sql-group": { task: "SELECT city, COUNT(*) AS orders FROM sales GROUP BY city ORDER BY city", fresh: "select instructor, sum(attendees) as total from classes group by instructor having sum(attendees) > 20 order by total desc" },
+  "erd-keys": { task: "CREATE TABLE pets (pet_id INT PRIMARY KEY, name VARCHAR(30), owner_id INT REFERENCES owners(owner_id))", fresh: "CREATE TABLE enrolments (student_id INT REFERENCES students(student_id), course_id INT, enrolled DATE, PRIMARY KEY (student_id, course_id), FOREIGN KEY (course_id) REFERENCES courses(course_id))" },
+};

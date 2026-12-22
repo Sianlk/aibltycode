@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { ArrowLeft, ArrowRight, BookOpen, CheckCircle2, Gamepad2, Terminal } from "lucide-react";
+import { practiceHubEnabled } from "@/lib/practiceMissions";
 import { Seo } from "@/components/seo/Seo";
 import { checkAnswer, lessons, tracks, type Lesson, type TrackId } from "@/data/skillsWorkbench";
 
@@ -67,6 +68,7 @@ export default function SkillsWorkbench() {
         <h1 id="workbench-title" tabIndex={-1} className="mt-2 text-3xl font-bold sm:text-5xl">Skills Workbench</h1>
         <p className="mt-3 max-w-prose text-muted-foreground">Learn a concept, take a short challenge, then solve a fresh example. Answers stay in this session and are checked, not executed.</p>
         <p aria-live="polite" className="mt-3 text-sm font-semibold">{passed.size} of {lessons.length} workbench answers passed this session</p>
+        {practiceHubEnabled(import.meta.env.VITE_PRACTICE_HUB_ENABLED, window.location.hostname) && <Link to="/practice" className="mt-3 inline-block text-sm font-semibold text-primary underline">Open the Practice Lab and Build Bench</Link>}
       </header>
       <div className="grid gap-5 md:grid-cols-[17rem_minmax(0,1fr)]">
         <aside className="self-start rounded-2xl border bg-card p-4">
