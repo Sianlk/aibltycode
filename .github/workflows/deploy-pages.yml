@@ -20,7 +20,7 @@ jobs:
     env:
       # Prefer repository secrets when present. The fallbacks are the same browser-
       # safe public values already embedded in the client so first deployment can
-      # bootstrap without Lovable's environment injection.
+      # bootstrap without preview environment variables.
       VITE_SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL || 'https://lzeebofvztpwfzfrxthl.supabase.co' }}
       VITE_SUPABASE_PUBLISHABLE_KEY: ${{ secrets.VITE_SUPABASE_PUBLISHABLE_KEY || 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYXNlIiwicmVmIjoibHplZWJvZnZ6dHB3ZnpmeHh0aGwiLCJyb2xlIjoiYW5vbiIsImlhdCI6MTc2NTEzODE5MywiZXhwIjoyMDgwNzE0MTkzfQ.J6ezgbicgmITdnkPd6UGMcpDdT1ggDNNWV-alTbzQzg' }}
     steps:

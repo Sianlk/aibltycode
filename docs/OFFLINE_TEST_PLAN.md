@@ -2,7 +2,7 @@
 
 Covers the four core flows offline: lesson playback, learning path updates,
 progress save, and replay. Run against a **production build** (the service
-worker never registers in dev or Lovable preview).
+worker never registers in dev or hosted preview).
 
 ## Setup
 

@@ -62,6 +62,6 @@ fastlane android release # production
 
 ## Notes
 
-- The release AAB bundles all web assets locally. It does **not** depend on the Lovable preview URL.
+- The release AAB bundles all web assets locally. It does **not** depend on a hosted preview.
 - The service worker / PWA offline support remains active inside the WebView.
 - For iOS App Store release, run `npm run build:ios` and archive in Xcode.

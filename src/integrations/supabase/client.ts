@@ -1,4 +1,4 @@
-// Production browser client. GitHub is the source of truth; no Lovable auth broker is required.
+// Production browser client. GitHub is the source of truth; no editor auth broker is required.
 import { createClient } from '@supabase/supabase-js';
 import type { Database } from './types';
 

@@ -1,6 +1,6 @@
 # AIBLTYCODE
 
-AIBLTYCODE is a gamified, zero-to-expert technology learning platform for web, mobile and installable PWA use. The canonical application is the GitHub-owned Vite/React codebase in this repository, backed by Supabase and packaged for iOS/Android with Capacitor. Production must build from GitHub; Lovable may be used as an editor but is not a production host or runtime dependency.
+AIBLTYCODE is a gamified, zero-to-expert technology learning platform for web, mobile and installable PWA use. The canonical application is the GitHub-owned Vite/React codebase in this repository, backed by Supabase and packaged for iOS/Android with Capacitor.
 
 ## Product scope
 
@@ -103,10 +103,13 @@ pytest tests/ -v
 
 ## Production ownership
 
-- Canonical public URLs: `https://aiblty.com` and `https://www.aiblty.com`.\n- `https://aibltycode.lovable.app` is a legacy host and must redirect to the canonical site.\n- Frontend releases are built from GitHub Actions, not from Lovable hosting.\n- Database migrations and Edge Function source are version-controlled under `supabase/`.\n- Runtime secrets belong in GitHub/Supabase deployment settings, never in the repository.\n\n## Repository safety and sync
+- Canonical public URLs: `https://aiblty.com` and `https://www.aiblty.com`.
+- Database migrations and Edge Function source are version-controlled under `supabase/`.
+- Runtime secrets belong in GitHub/Supabase deployment settings, never in the repository.
+
+## Repository safety and sync
 
 - `main` is the canonical branch once a completion build has passed verification.
-- Lovable may remain connected for editing, but GitHub `main` is authoritative and production must not depend on `*.lovable.app`.
 - Never commit `.env`, upload keystores, signing property files, API secrets or store credentials.
 - If a signing credential has ever appeared in Git history, rotate it even after the file is removed from current branches.
 

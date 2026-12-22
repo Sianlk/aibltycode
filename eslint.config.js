@@ -45,7 +45,7 @@ export default tseslint.config(
       "react-refresh/only-export-components": ["warn", { allowConstantExport: true }],
       "react-hooks/exhaustive-deps": "warn",
 
-      // This Lovable/Supabase codebase intentionally runs TypeScript in non-strict
+      // This application intentionally runs TypeScript in non-strict
       // mode. Keep migration debt visible without blocking a valid production build.
       "@typescript-eslint/no-explicit-any": "warn",
       "@typescript-eslint/no-unused-vars": "off",
