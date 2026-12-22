@@ -12,6 +12,13 @@ const Index = () => {
       />
       <Header />
       <HeroSection />
+      <section className="mx-auto max-w-5xl px-6 py-12" aria-labelledby="workbench-title">
+        <h2 id="workbench-title" className="text-2xl font-bold">Skills Workbench</h2>
+        <p className="mt-2 text-muted-foreground">Learn a concept, play a short challenge, and solve a new problem on your own.</p>
+        <a className="mt-4 inline-block font-semibold text-primary underline" href={`${import.meta.env.BASE_URL}skills-workbench.html`}>
+          Open Skills Workbench
+        </a>
+      </section>
     </div>
   );
 };
