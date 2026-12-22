@@ -1,0 +1,64 @@
+name: Mobile Compile Verification
+
+on:
+  push:
+    branches: [verify/mobile-native]
+    paths: [.github/workflows/mobile-compile-verification.yml]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: mobile-compile-verification
+  cancel-in-progress: true
+
+env:
+  VITE_PRACTICE_HUB_ENABLED: "true"
+  VITE_SUPABASE_URL: https://native-verification.invalid
+  VITE_SUPABASE_PUBLISHABLE_KEY: synthetic-public-key
+
+jobs:
+  android:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: "22"
+          cache: npm
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+      - run: sdkmanager "platforms;android-36"
+      - run: npm ci
+      - run: npm run build:android
+      - name: Compile debug APK (no release credentials)
+        working-directory: android
+        run: ./gradlew --no-daemon assembleDebug
+      - name: Confirm debug APK exists
+        run: test -s android/app/build/outputs/apk/debug/app-debug.apk
+
+  ios:
+    runs-on: macos-26
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: "22"
+          cache: npm
+      - run: npm ci
+      - run: npm run build:ios
+      - name: Compile Release simulator app (no signing)
+        run: |
+          set -o pipefail
+          xcodebuild -version
+          xcrun --sdk iphonesimulator --show-sdk-version | grep -E '^(2[6-9]|[3-9][0-9])\.'
+          xcodebuild -project ios/App/App.xcodeproj -scheme App -configuration Release -destination 'generic/platform=iOS Simulator' -derivedDataPath "${RUNNER_TEMP}/aiblty-simulator" CODE_SIGNING_ALLOWED=NO build
+          test -d "${RUNNER_TEMP}/aiblty-simulator/Build/Products/Release-iphonesimulator/App.app"
