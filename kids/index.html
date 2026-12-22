@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <meta name="description" content="Play original maths puzzles in AIBLTY Kids. No account, chat, purchases or saved profile.">
+  <title>AIBLTY Kids | Number Island</title>
+</head>
+<body>
+  <main id="kids-main">
+    <header>
+      <p class="brand">AIBLTY KIDS</p>
+      <h1>Number Island</h1>
+      <p>Build a little maths village, one puzzle at a time.</p>
+      <svg viewBox="0 0 360 130" class="island" aria-hidden="true" focusable="false">
+        <path fill="#d6f3e6" d="M13 82c36-30 79-34 123-26 50-24 108-37 161-19 62 23 44 61-11 73-71 15-236 14-281-9Z"/>
+        <path fill="#197b66" d="M41 83c31-26 76-27 115-16 53-35 109-31 135-12 37 30 5 45-49 46l-120 8c-53-1-94-9-81-26Z"/>
+        <path fill="#f5bc6e" d="M128 96l74-16 35 14-44 17Z"/>
+        <path fill="#f8de9d" d="M107 59h40v27h-40z"/><path fill="#da6859" d="M100 61l27-23 26 23z"/>
+        <path fill="#f8de9d" d="M236 55h31v22h-31z"/><path fill="#ec9367" d="M231 56l21-19 21 19z"/>
+        <circle cx="58" cy="49" r="17" fill="#ffd363"/><circle cx="199" cy="43" r="10" fill="#fff3cb"/>
+      </svg>
+    </header>
+    <section aria-labelledby="topic-title">
+      <h2 id="topic-title">Choose an island stop</h2>
+      <div id="topics" class="topics"></div>
+    </section>
+    <section class="puzzle" id="puzzle" aria-labelledby="puzzle-title" hidden>
+      <p class="pill" id="puzzle-number"></p>
+      <h2 id="puzzle-title" tabindex="-1"></h2>
+      <p id="puzzle-story"></p>
+      <div class="visual" id="puzzle-visual" aria-hidden="true"></div>
+      <fieldset>
+        <legend id="puzzle-question"></legend>
+        <div id="puzzle-options" class="answers"></div>
+      </fieldset>
+      <p class="feedback" id="puzzle-feedback" role="status" aria-live="polite" aria-atomic="true"></p>
+      <div class="controls">
+        <button id="puzzle-hint" type="button">Show a hint</button>
+        <button id="puzzle-next" type="button" hidden>Next puzzle</button>
+      </div>
+    </section>
+    <footer>
+      <p>No sign-in, chat or purchases here. Your island progress resets when you leave or reload.</p>
+    </footer>
+  </main>
+  <script type="module" src="./main.ts"></script>
+</body>
+</html>

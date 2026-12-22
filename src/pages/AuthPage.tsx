@@ -1,17 +1,15 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { motion, AnimatePresence } from 'framer-motion';
+import { motion } from 'framer-motion';
 import { useAuth } from '@/contexts/AuthContext';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { toast } from 'sonner';
-import { Code2, Zap, Trophy, GraduationCap, Gamepad2, ArrowLeft } from 'lucide-react';
+import { Code2, Zap, Trophy } from 'lucide-react';
 import { authSchema } from '@/lib/authValidation';
 import { Seo } from "@/components/seo/Seo";
-
-type UserMode = 'kid' | 'pro';
 
 const AuthPage: React.FC = () => {
   const { user, signUp, signIn } = useAuth();
@@ -20,8 +18,7 @@ const AuthPage: React.FC = () => {
   const [password, setPassword] = useState('');
   const [displayName, setDisplayName] = useState('');
   const [loading, setLoading] = useState(false);
-  const [selectedMode, setSelectedMode] = useState<UserMode | null>(null);
-  const [showModeSelection, setShowModeSelection] = useState(false);
+  const [adultConfirmed, setAdultConfirmed] = useState(false);
 
   useEffect(() => {
     if (user) navigate('/dashboard');
@@ -30,8 +27,8 @@ const AuthPage: React.FC = () => {
   const handleSignUp = async (e: React.FormEvent) => {
     e.preventDefault();
     
-    if (!selectedMode) {
-      setShowModeSelection(true);
+    if (!adultConfirmed) {
+      toast.error('New accounts are for adults aged 18 or over.');
       return;
     }
 
@@ -42,7 +39,7 @@ const AuthPage: React.FC = () => {
     }
     
     setLoading(true);
-    const { error } = await signUp(email, password, displayName, selectedMode);
+    const { error } = await signUp(email, password, displayName, 'pro');
     setLoading(false);
     
     if (error) {
@@ -77,16 +74,11 @@ const AuthPage: React.FC = () => {
     }
   };
 
-  const handleModeSelect = (mode: UserMode) => {
-    setSelectedMode(mode);
-    setShowModeSelection(false);
-  };
-
   return (
     <div className="min-h-screen bg-gradient-to-br from-background via-background to-primary/5 flex items-center justify-center p-4">
       <Seo
         title="Sign In or Create Your Free Account | AIblty"
-        description="Create your free AIblty account to start learning coding, AI, web, data and cybersecurity from zero — choose kids mode or adult mode at sign up."
+        description="Adult learners can create a free AIblty account to practise coding, web, data and cybersecurity."
         path="/auth"
       />
       <motion.div
@@ -144,119 +136,37 @@ const AuthPage: React.FC = () => {
               </TabsContent>
 
               <TabsContent value="signup">
-                <AnimatePresence mode="wait">
-                  {showModeSelection ? (
-                    <motion.div
-                      key="mode-selection"
-                      initial={{ opacity: 0, x: 20 }}
-                      animate={{ opacity: 1, x: 0 }}
-                      exit={{ opacity: 0, x: -20 }}
-                      className="space-y-4"
-                    >
-                      <div className="text-center mb-2">
-                        <h3 className="font-bold text-lg text-foreground">Who's learning?</h3>
-                        <p className="text-sm text-muted-foreground">Choose the experience that fits you</p>
-                      </div>
-
-                      <button
-                        onClick={() => handleModeSelect('kid')}
-                        className="w-full p-5 rounded-xl border-2 border-border bg-card hover:border-primary/60 hover:bg-primary/5 transition-all text-left flex items-start gap-4 group"
-                      >
-                        <div className="w-14 h-14 rounded-xl bg-warning/10 flex items-center justify-center flex-shrink-0 group-hover:scale-110 transition-transform">
-                          <Gamepad2 className="w-7 h-7 text-warning" />
-                        </div>
-                        <div>
-                          <p className="font-bold text-foreground text-lg">Young Coder</p>
-                          <p className="text-sm text-muted-foreground mt-1">
-                            Ages 8–16 · Fun games, mascots, bright colours, and step-by-step adventures. 
-                            Parental controls included.
-                          </p>
-                        </div>
-                      </button>
-
-                      <button
-                        onClick={() => handleModeSelect('pro')}
-                        className="w-full p-5 rounded-xl border-2 border-border bg-card hover:border-primary/60 hover:bg-primary/5 transition-all text-left flex items-start gap-4 group"
-                      >
-                        <div className="w-14 h-14 rounded-xl bg-primary/10 flex items-center justify-center flex-shrink-0 group-hover:scale-110 transition-transform">
-                          <GraduationCap className="w-7 h-7 text-primary" />
-                        </div>
-                        <div>
-                          <p className="font-bold text-foreground text-lg">Adult Learner</p>
-                          <p className="text-sm text-muted-foreground mt-1">
-                            Ages 16+ · Professional interface, career-focused tracks, and industry tools. 
-                            Zero experience needed.
-                          </p>
-                        </div>
-                      </button>
-
-                      <Button
-                        variant="ghost"
-                        className="w-full gap-2 text-muted-foreground"
-                        onClick={() => setShowModeSelection(false)}
-                      >
-                        <ArrowLeft className="w-4 h-4" /> Back
-                      </Button>
-                    </motion.div>
-                  ) : (
-                    <motion.div
-                      key="signup-form"
-                      initial={{ opacity: 0, x: -20 }}
-                      animate={{ opacity: 1, x: 0 }}
-                      exit={{ opacity: 0, x: 20 }}
-                    >
-                      <form onSubmit={handleSignUp} className="space-y-4">
-                        <Input
-                          type="text"
-                          placeholder="Display Name"
-                          value={displayName}
-                          onChange={(e) => setDisplayName(e.target.value)}
-                          required
-                        />
-                        <Input
-                          type="email"
-                          placeholder="Email"
-                          value={email}
-                          onChange={(e) => setEmail(e.target.value)}
-                          required
-                        />
-                        <Input
-                          type="password"
-                          placeholder="Password (min 6 characters)"
-                          value={password}
-                          onChange={(e) => setPassword(e.target.value)}
-                          required
-                        />
-
-                        {selectedMode && (
-                          <div className="flex items-center justify-between p-3 rounded-lg bg-accent/30 border border-border">
-                            <div className="flex items-center gap-2">
-                              {selectedMode === 'kid' ? (
-                                <Gamepad2 className="w-5 h-5 text-warning" />
-                              ) : (
-                                <GraduationCap className="w-5 h-5 text-primary" />
-                              )}
-                              <span className="text-sm font-medium text-foreground">
-                                {selectedMode === 'kid' ? 'Young Coder' : 'Adult Learner'}
-                              </span>
-                            </div>
-                            <button
-                              type="button"
-                              onClick={() => setShowModeSelection(true)}
-                              className="text-xs text-primary hover:underline"
-                            >
-                              Change
-                            </button>
-                          </div>
-                        )}
-
-                        <Button type="submit" className="w-full" disabled={loading}>
-                          {loading ? 'Creating account...' : selectedMode ? 'Create Account' : 'Next: Choose Your Mode'}
-                        </Button>
-                      </form>
-                    </motion.div>
-                  )}
-                </AnimatePresence>
+                <form onSubmit={handleSignUp} className="space-y-4">
+                  <Input
+                    type="text"
+                    placeholder="Display Name"
+                    value={displayName}
+                    onChange={(e) => setDisplayName(e.target.value)}
+                    required
+                  />
+                  <Input
+                    type="email"
+                    placeholder="Email"
+                    value={email}
+                    onChange={(e) => setEmail(e.target.value)}
+                    required
+                  />
+                  <Input
+                    type="password"
+                    placeholder="Password (min 6 characters)"
+                    value={password}
+                    onChange={(e) => setPassword(e.target.value)}
+                    required
+                  />
+                  <label className="flex items-start gap-2 text-sm">
+                    <input type="checkbox" checked={adultConfirmed} onChange={(e) => setAdultConfirmed(e.target.checked)} required />
+                    <span>I confirm that I am 18 or over.</span>
+                  </label>
+                  <p className="text-sm text-muted-foreground">AIBLTY Kids is separate and does not use accounts.</p>
+                  <Button type="submit" className="w-full" disabled={loading}>
+                    {loading ? 'Creating account...' : 'Create Adult Account'}
+                  </Button>
+                </form>
               </TabsContent>
             </Tabs>
 

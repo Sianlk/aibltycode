@@ -33,3 +33,5 @@ android/app/upload-keystore.jks
 android/app/keystore.properties
 *.jks
 *.keystore
+
+/dist-kids/

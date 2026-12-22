@@ -8,7 +8,7 @@ const Index = () => {
     <div className="min-h-screen bg-background">
       <Seo
         title="AIblty | Learn to Code, Build Apps & Master Tech Through Play"
-        description="Learn coding, web development, AI, cybersecurity, data and game dev from absolute zero. 790+ interactive lessons and 30+ games for kids, teens and adults."
+        description="Learn coding, web development, AI, cybersecurity, data and game dev from absolute zero. Practise with interactive lessons and games for adult learners."
         path="/"
       />
       <Header />
