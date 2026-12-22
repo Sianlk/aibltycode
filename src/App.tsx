@@ -33,6 +33,8 @@ const InstallApp = React.lazy(() => import("./pages/InstallApp"));
 const LearningPath = React.lazy(() => import("./pages/LearningPath"));
 const AIBuilderStudio = React.lazy(() => import("./pages/AIBuilderStudio"));
 
+const SkillsWorkbench = React.lazy(() => import("./pages/SkillsWorkbench"));
+
 const queryClient = new QueryClient();
 
 const PageLoader = () => (
@@ -59,6 +61,7 @@ const App = () => (
               <Suspense fallback={<PageLoader />}>
                 <Routes>
                   <Route path="/" element={<Index />} />
+                  <Route path="/skills-workbench" element={<SkillsWorkbench />} />
                   <Route path="/auth" element={<AuthPage />} />
                   <Route path="/pricing" element={<Pricing />} />
                   <Route path="/dashboard" element={<ProtectedRoute><Dashboard /></ProtectedRoute>} />
