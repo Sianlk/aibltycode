@@ -1,0 +1,52 @@
+name: Disposable database rehearsal
+on:
+  push:
+    branches: [verify/database-rehearsal]
+permissions:
+  contents: read
+jobs:
+  schema:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - uses: supabase/setup-cli@689adcfb80d947100a1eab127289b97d1fb07b13
+        with:
+          version: 2.122.1
+      - name: Apply repository migrations to an isolated database
+        run: |
+          supabase db start --help
+          supabase db start
+      - name: Check profile access with synthetic identities
+        run: |
+          mkdir -p supabase/tests
+          cat > supabase/tests/profile_isolation.sql <<'SQL'
+          BEGIN;
+          CREATE EXTENSION IF NOT EXISTS pgtap WITH SCHEMA extensions;
+          SET LOCAL search_path = public, extensions;
+          SELECT plan(3);
+          INSERT INTO auth.users (id, email, raw_user_meta_data)
+            VALUES ('00000000-0000-4000-8000-000000000001', 'bootstrap@example.invalid', '{"mode":"pro"}');
+          INSERT INTO auth.users (id, email, raw_user_meta_data)
+            VALUES ('00000000-0000-4000-8000-000000000002', 'owner@example.invalid', '{"mode":"pro"}'),
+                   ('00000000-0000-4000-8000-000000000003', 'other@example.invalid', '{"mode":"pro"}');
+          SET LOCAL ROLE authenticated;
+          SET LOCAL request.jwt.claims = '{"sub":"00000000-0000-4000-8000-000000000002","role":"authenticated"}';
+          SELECT is((SELECT count(*) FROM public.profiles WHERE id = '00000000-0000-4000-8000-000000000002'), 1::bigint, 'owner can see own profile');
+          SELECT is((SELECT count(*) FROM public.profiles WHERE id = '00000000-0000-4000-8000-000000000003'), 0::bigint, 'ordinary account cannot see another profile');
+          RESET ROLE;
+          SET LOCAL ROLE anon;
+          SET LOCAL request.jwt.claims = '{"role":"anon"}';
+          SELECT ok(CASE WHEN has_table_privilege(current_user, 'public.profiles', 'SELECT')
+             THEN (SELECT count(*) FROM public.profiles WHERE id = '00000000-0000-4000-8000-000000000002') = 0
+             ELSE TRUE END, 'anonymous request cannot see profile');
+          RESET ROLE;
+          SELECT * FROM finish();
+          ROLLBACK;
+          SQL
+          supabase test db
+      - name: Remove the local test database
+        if: always()
+        run: supabase stop --no-backup
