@@ -9,6 +9,8 @@ import { getLessonById, LessonStep } from "@/data/lessons";
 import { CheckCircle, XCircle, ArrowLeft } from "lucide-react";
 import { useNavigate, useParams } from "react-router-dom";
 import { trackLessonCompleted } from "@/lib/privacyAnalytics";
+import { LessonPractice } from "./LessonPractice";
+import { currentPracticeEnabled } from "@/lib/lessonPractice";
 
 // Fisher-Yates shuffle
 const shuffleArray = <T,>(array: T[]): T[] => {
@@ -302,6 +304,9 @@ export function InteractiveLesson({ lessonId: propLessonId, onComplete, onExit }
             </Card>
           </motion.div>
         </AnimatePresence>
+        {showResult && lesson.moduleId === moduleId && currentPracticeEnabled() && (
+          <LessonPractice key={`${lesson.id}-${currentStepIndex}`} lesson={lesson} taughtThrough={currentStepIndex} />
+        )}
       </main>
     </div>
   );

@@ -165,7 +165,7 @@ const challenges: NumberChallenge[] = [
   },
 ];
 
-const NumberSystemsGame: React.FC = () => {
+const NumberSystemsGame: React.FC<{ practiceOnly?: boolean }> = ({ practiceOnly = false }) => {
   const { playSound, addXp } = useGame();
   const [currentIndex, setCurrentIndex] = useState(0);
   const [userAnswer, setUserAnswer] = useState("");
@@ -188,12 +188,12 @@ const NumberSystemsGame: React.FC = () => {
       const points = (showHint ? 15 : 25) * (streak + 1);
       setScore(s => s + points);
       setStreak(s => s + 1);
-      addXp(10);
+      if (!practiceOnly) addXp(10);
     } else {
       playSound("error");
       setStreak(0);
     }
-  }, [userAnswer, challenge, showHint, streak, playSound, addXp, showResult]);
+  }, [userAnswer, challenge, showHint, streak, playSound, addXp, showResult, practiceOnly]);
 
   const nextChallenge = () => {
     if (currentIndex < challenges.length - 1) {
@@ -330,6 +330,7 @@ const NumberSystemsGame: React.FC = () => {
             <label className="text-sm font-medium">Your Answer:</label>
             <div className="flex gap-2">
               <Input
+                aria-label="Your answer"
                 value={userAnswer}
                 onChange={(e) => setUserAnswer(e.target.value)}
                 placeholder="Enter your answer..."
@@ -391,10 +392,13 @@ const NumberSystemsGame: React.FC = () => {
           </AnimatePresence>
 
           {showResult && (
+            <>
+            {practiceOnly && !isCorrect && <Button variant="outline" className="w-full" onClick={() => { setShowResult(false); setUserAnswer(""); }}>Retry conversion</Button>}
             <Button onClick={nextChallenge} className="w-full gap-2">
               {currentIndex < challenges.length - 1 ? "Next Challenge" : "See Results"}
               <ArrowRight className="w-4 h-4" />
             </Button>
+            </>
           )}
         </CardContent>
       </Card>

@@ -60,7 +60,7 @@ const difficultyColors = {
   hard: "bg-destructive/20 text-destructive border-destructive/30",
 };
 
-export default function DebuggingGame() {
+export default function DebuggingGame({ consoleControls = false }: { consoleControls?: boolean }) {
   const { playSound } = useGame();
   const [currentIndex, setCurrentIndex] = useState(0);
   const [showHint, setShowHint] = useState(false);
@@ -200,6 +200,11 @@ export default function DebuggingGame() {
               return (
                 <motion.div
                   key={index}
+                  role={consoleControls ? "button" : undefined}
+                  tabIndex={consoleControls && !showFix ? 0 : undefined}
+                  aria-label={consoleControls ? `Inspect line ${lineNum}: ${line.trim()}` : undefined}
+                  aria-disabled={consoleControls ? showFix : undefined}
+                  onKeyDown={consoleControls ? (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); handleLineClick(lineNum); } } : undefined}
                   onClick={() => handleLineClick(lineNum)}
                   className={`
                     flex items-stretch cursor-pointer transition-all
@@ -233,6 +238,8 @@ export default function DebuggingGame() {
               );
             })}
           </div>
+
+          {consoleControls && guessedLine !== null && !showFix && <p role="status" className="p-3 mb-4 border border-warning/40 rounded-lg text-sm">That line is not the cause. Trace the loop update or the statement that changes the value. Try another line; this challenge stays open.</p>}
 
           {/* Hint Button */}
           {!showFix && !showHint && (

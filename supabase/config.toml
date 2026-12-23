@@ -1,4 +1,4 @@
-project_id = "yikjqoasavzxemswyeja"
+project_id = "aiblty-owned"
 
 [functions.ai-content-assistant]
 verify_jwt = true
